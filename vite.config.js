@@ -8,6 +8,7 @@ export default defineConfig({
                 'resources/css/app.css',
                 'resources/js/app.js',
                 'resources/js/pages/growth-chart.js',
+                'resources/js/pages/dashboard-chart.js',
             ],
             refresh: true,
         }),

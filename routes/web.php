@@ -3,6 +3,7 @@
 use App\Http\Controllers\ArtikelController;
 use App\Http\Controllers\Auth\SessionController;
 use App\Http\Controllers\BalitaViewController;
+use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\GrafikPertumbuhanController;
 use App\Http\Controllers\ImunisasiController;
 use App\Http\Controllers\OrangTuaViewController;
@@ -20,6 +21,10 @@ Route::get('/', [SessionController::class, 'landing'])->name('home');
 Route::get('login', [SessionController::class, 'create'])->name('login');
 Route::post('login', [SessionController::class, 'store'])->name('login.store');
 Route::post('logout', [SessionController::class, 'destroy'])->middleware('auth:web')->name('logout');
+
+Route::get('dashboard', [DashboardController::class, 'index'])
+    ->middleware(['auth:web', "can:access-module,'dashboard','view'"])
+    ->name('dashboard');
 
 Route::prefix('pengaturan')->name('settings.')->middleware(['auth:web', 'can:manage-settings'])->group(function () {
     Route::resource('akun', AccountController::class)->names('accounts')->parameters(['akun' => 'account'])

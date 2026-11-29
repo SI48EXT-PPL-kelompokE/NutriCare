@@ -3,7 +3,7 @@
 @php
     $compact = $variant === 'compact';
     $items ??= [
-        ['label' => 'Dashboard', 'icon' => 'dashboard'],
+        ['label' => 'Dashboard', 'icon' => 'dashboard', 'route' => 'dashboard', 'permission' => ['dashboard', 'view'], 'active' => ['dashboard']],
         ['label' => 'Data Balita', 'icon' => 'balita', 'route' => 'kependudukan.balita.index', 'permission' => ['balita', 'view'], 'active' => ['kependudukan.*']],
         ['label' => 'KMS Digital', 'icon' => 'kms', 'route' => 'kms.index', 'permission' => ['kms', 'view'], 'ability' => 'view-clinical-records', 'active' => ['kms.*', 'imunisasi.*']],
         ['label' => 'KMS Anak Saya', 'icon' => 'kms', 'route' => 'kms.anak-saya', 'ability' => 'access-kms-anak-saya', 'active' => ['kms.anak-saya', 'balita.pertumbuhan']],
