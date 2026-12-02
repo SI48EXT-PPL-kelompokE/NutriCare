@@ -43,10 +43,9 @@ class JadwalImunisasiTest extends TestCase
     {
         $url = route('balita.jadwal-imunisasi', $this->balita);
 
+        $this->get($url)->assertRedirect(route('login'));
         $this->actingAs($this->nakes)->get($url)->assertOk();
         $this->actingAs($this->kader)->get($url)->assertOk();
-        auth()->logout();
-        $this->get($url)->assertRedirect(route('login'));
 
         $warga = $this->userWithPermissions('Warga / Orang Tua', [
             'imunisasi' => ['can_view'],
