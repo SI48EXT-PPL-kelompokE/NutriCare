@@ -96,7 +96,7 @@
             </p>
             <p class="text-[11px] text-slate-500 mt-3">
                 Target SPM: <strong class="font-bold text-slate-700">{{ number_format($kpi['target_spm_persen'], 1) }}%</strong>
-                &middot; {{ $kpi['posyandu_aktif'] }} Posyandu aktif
+                &middot; {{ $kpi['presensi_catatan'] }}
             </p>
         </article>
 
@@ -105,7 +105,7 @@
             <div class="flex items-start justify-between gap-3">
                 <p class="text-xs font-semibold text-slate-500">Ketersediaan Stok PMT</p>
                 <span class="px-2 py-0.5 rounded-full bg-sky-50 text-sky-700 border border-sky-200 text-[10px] font-bold shrink-0">
-                    Sisa {{ $kpi['stok_pmt_hari'] }} hari
+                    {{ $kpi['stok_pmt_badge'] }}
                 </span>
             </div>
             <p class="text-3xl font-extrabold text-slate-900 tracking-tight mt-3">
@@ -113,7 +113,7 @@
                 <span class="text-sm font-medium text-slate-500">paket</span>
             </p>
             <p class="text-[11px] font-medium text-slate-500 mt-3">
-                Biskuit gizi &amp; susu pemulihan
+                {{ $kpi['stok_pmt_keterangan'] }}
             </p>
         </article>
     </section>
@@ -220,7 +220,12 @@
                 </span>
             </div>
 
-            <a href="{{ Route::has('kms.index') ? route('kms.index') : '#' }}" class="inline-flex items-center gap-1.5 text-xs font-bold text-teal-800 hover:text-teal-900 transition-colors">
+            @php
+                $allCasesUrl = auth()->user()?->can('access-module', ['kms', 'view'])
+                    ? route('kms.index')
+                    : (Route::has('rujukan.index') ? route('rujukan.index') : '#');
+            @endphp
+            <a href="{{ $allCasesUrl }}" class="inline-flex items-center gap-1.5 text-xs font-bold text-teal-800 hover:text-teal-900 transition-colors">
                 <span>Lihat semua kasus</span>
                 <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 12h14m-6-6 6 6-6 6"/>
@@ -241,7 +246,19 @@
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-slate-100">
-                    @foreach ($followUpCases as $case)
+                    @forelse ($followUpCases as $case)
+                        @php
+                            if (!empty($case['rujukan_id']) && Route::has('rujukan.show')) {
+                                $actionUrl = route('rujukan.show', $case['rujukan_id']);
+                                $actionLabel = 'Pantau Rujukan';
+                            } elseif (!empty($case['balita_id']) && Route::has('rujukan.create')) {
+                                $actionUrl = route('rujukan.create', ['balita_id' => $case['balita_id']]);
+                                $actionLabel = 'Rujuk / Pantau';
+                            } else {
+                                $actionUrl = Route::has('kms.show') && !empty($case['kms_id']) ? route('kms.show', $case['kms_id']) : '#';
+                                $actionLabel = 'Lihat KMS';
+                            }
+                        @endphp
                         <tr class="hover:bg-slate-50/70 transition-colors">
                             <td class="px-6 py-4">
                                 <span class="font-bold text-slate-900 block">{{ $case['nama'] }}</span>
@@ -271,17 +288,23 @@
                             </td>
                             <td class="px-6 py-4 whitespace-nowrap text-right">
                                 <a
-                                    href="{{ Route::has('rujukan.index') ? route('rujukan.index') : '#' }}"
+                                    href="{{ $actionUrl }}"
                                     class="inline-flex items-center gap-1.5 px-3 py-1.5 bg-white hover:bg-teal-50 border border-slate-200 hover:border-teal-300 text-teal-800 text-[11px] font-bold rounded-lg transition-colors"
                                 >
                                     <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
                                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 17 17 7m0 0H9m8 0v8"/>
                                     </svg>
-                                    <span>Rujuk / Pantau</span>
+                                    <span>{{ $actionLabel }}</span>
                                 </a>
                             </td>
                         </tr>
-                    @endforeach
+                    @empty
+                        <tr>
+                            <td colspan="6" class="px-6 py-10 text-center text-xs text-slate-400">
+                                Tidak ada balita dengan status berisiko atau stunting pada periode yang dipilih.
+                            </td>
+                        </tr>
+                    @endforelse
                 </tbody>
             </table>
         </div>

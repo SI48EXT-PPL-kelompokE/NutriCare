@@ -39,6 +39,9 @@ function initTrendChart(canvas) {
         options: {
             responsive: true,
             maintainAspectRatio: false,
+            layout: {
+                padding: { top: 8, right: 6 },
+            },
             interaction: { mode: 'index', intersect: false },
             plugins: {
                 legend: { display: false },
