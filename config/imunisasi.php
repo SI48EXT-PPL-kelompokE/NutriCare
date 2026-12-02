@@ -1,31 +1,41 @@
 <?php
 
 return [
-    /*
-    |--------------------------------------------------------------------------
-    | Daftar Jenis Vaksin Imunisasi
-    |--------------------------------------------------------------------------
-    |
-    | Daftar ini disederhanakan dan dapat disesuaikan dengan jadwal imunisasi
-    | nasional terbaru oleh tenaga kesehatan. Digunakan sebagai sumber tunggal
-    | untuk form input dan validasi.
-    |
-    */
-    'jenis_vaksin' => [
-        'HB-0',
-        'BCG',
-        'Polio 1',
-        'Polio 2',
-        'Polio 3',
-        'Polio 4',
-        'IPV',
-        'DPT-HB-Hib 1',
-        'DPT-HB-Hib 2',
-        'DPT-HB-Hib 3',
-        'DPT-HB-Hib Lanjutan',
-        'Rotavirus',
-        'PCV',
-        'Campak/MR',
-        'MR Lanjutan',
+    'include_je' => false,
+    'toleransi_hari' => 30,
+    'jarak_min_hari' => 28,
+    'jadwal' => [
+        ['kode' => 'hb0', 'label' => 'Hepatitis B (HB-0)', 'antigen' => 'hb', 'dosis_ke' => 0, 'usia_bulan' => 0, 'tenggat' => ['hari' => 7, 'perlu_konfirmasi_bidan' => true], 'urutan' => 1],
+        ['kode' => 'bcg', 'label' => 'BCG', 'antigen' => 'bcg', 'dosis_ke' => 1, 'usia_bulan' => 0, 'tenggat' => ['bulan' => 1], 'urutan' => 2],
+        ['kode' => 'opv1', 'label' => 'Polio Tetes 1 (OPV 1)', 'antigen' => 'opv', 'dosis_ke' => 1, 'usia_bulan' => 0, 'tenggat' => ['bulan' => 1], 'urutan' => 3],
+        ['kode' => 'dpthbhib1', 'label' => 'DPT-HB-Hib 1', 'antigen' => 'dpthbhib', 'dosis_ke' => 1, 'usia_bulan' => 2, 'urutan' => 4],
+        ['kode' => 'opv2', 'label' => 'Polio Tetes 2 (OPV 2)', 'antigen' => 'opv', 'dosis_ke' => 2, 'usia_bulan' => 2, 'urutan' => 5],
+        ['kode' => 'pcv1', 'label' => 'PCV 1', 'antigen' => 'pcv', 'dosis_ke' => 1, 'usia_bulan' => 2, 'urutan' => 6],
+        ['kode' => 'rv1', 'label' => 'Rotavirus 1', 'antigen' => 'rv', 'dosis_ke' => 1, 'usia_bulan' => 2, 'urutan' => 7],
+        ['kode' => 'dpthbhib2', 'label' => 'DPT-HB-Hib 2', 'antigen' => 'dpthbhib', 'dosis_ke' => 2, 'usia_bulan' => 3, 'urutan' => 8],
+        ['kode' => 'opv3', 'label' => 'Polio Tetes 3 (OPV 3)', 'antigen' => 'opv', 'dosis_ke' => 3, 'usia_bulan' => 3, 'urutan' => 9],
+        ['kode' => 'pcv2', 'label' => 'PCV 2', 'antigen' => 'pcv', 'dosis_ke' => 2, 'usia_bulan' => 3, 'urutan' => 10],
+        ['kode' => 'rv2', 'label' => 'Rotavirus 2', 'antigen' => 'rv', 'dosis_ke' => 2, 'usia_bulan' => 3, 'urutan' => 11],
+        ['kode' => 'dpthbhib3', 'label' => 'DPT-HB-Hib 3', 'antigen' => 'dpthbhib', 'dosis_ke' => 3, 'usia_bulan' => 4, 'urutan' => 12],
+        ['kode' => 'opv4', 'label' => 'Polio Tetes 4 (OPV 4)', 'antigen' => 'opv', 'dosis_ke' => 4, 'usia_bulan' => 4, 'urutan' => 13],
+        ['kode' => 'ipv1', 'label' => 'Polio Suntik 1 (IPV 1)', 'antigen' => 'ipv', 'dosis_ke' => 1, 'usia_bulan' => 4, 'urutan' => 14],
+        ['kode' => 'rv3', 'label' => 'Rotavirus 3', 'antigen' => 'rv', 'dosis_ke' => 3, 'usia_bulan' => 4, 'urutan' => 15],
+        ['kode' => 'mr1', 'label' => 'Campak-Rubella (MR) 1', 'antigen' => 'mr', 'dosis_ke' => 1, 'usia_bulan' => 9, 'urutan' => 16],
+        ['kode' => 'ipv2', 'label' => 'Polio Suntik 2 (IPV 2)', 'antigen' => 'ipv', 'dosis_ke' => 2, 'usia_bulan' => 9, 'urutan' => 17],
+        ['kode' => 'pcv3', 'label' => 'PCV 3', 'antigen' => 'pcv', 'dosis_ke' => 3, 'usia_bulan' => 12, 'urutan' => 18],
+        ['kode' => 'dpthbhib4', 'label' => 'DPT-HB-Hib 4 (Lanjutan)', 'antigen' => 'dpthbhib', 'dosis_ke' => 4, 'usia_bulan' => 18, 'urutan' => 19],
+        ['kode' => 'mr2', 'label' => 'Campak-Rubella (MR) 2 (Lanjutan)', 'antigen' => 'mr', 'dosis_ke' => 2, 'usia_bulan' => 18, 'urutan' => 20],
+        ['kode' => 'je', 'label' => 'Japanese Encephalitis (JE)', 'antigen' => 'je', 'dosis_ke' => 1, 'usia_bulan' => 10, 'urutan' => 21, 'khusus' => 'Hanya daerah endemis'],
+    ],
+    'alias_legacy' => [
+        'HB-0' => 'hb0',
+        'Polio 1' => 'opv1',
+        'Polio 2' => 'opv2',
+        'Polio 3' => 'opv3',
+        'Polio 4' => 'opv4',
+        'IPV' => 'ipv1',
+        'DPT-HB-Hib Lanjutan' => 'dpthbhib4',
+        'Campak/MR' => 'mr1',
+        'MR Lanjutan' => 'mr2',
     ],
 ];
