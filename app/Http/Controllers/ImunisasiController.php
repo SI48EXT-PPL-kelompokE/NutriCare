@@ -5,6 +5,8 @@ namespace App\Http\Controllers;
 use App\Models\Imunisasi;
 use App\Models\Balita;
 use App\Http\Requests\ImunisasiRequest;
+use App\Http\Resources\BalitaResource;
+use App\Services\ImunisasiScheduleService;
 use Illuminate\Http\Request;
 
 class ImunisasiController extends Controller
@@ -51,7 +53,10 @@ class ImunisasiController extends Controller
 
         return view('imunisasi.index', [
             'imunisasi' => $imunisasi,
-            'jenisVaksinList' => config('imunisasi.jenis_vaksin'),
+            'jenisVaksinList' => array_values(array_unique(array_merge(
+                ImunisasiScheduleService::jenisVaksin(),
+                array_keys(config('imunisasi.alias_legacy', []))
+            ))),
         ]);
     }
 
@@ -65,16 +70,19 @@ class ImunisasiController extends Controller
             ->orderBy('name')
             ->get()
             ->map(function ($b) {
-                $b->usia_bulan = $b->birth_date->diffInMonths(now());
+                $b->usia_bulan = BalitaResource::calculateUsiaBulan($b->birth_date);
                 return $b;
             });
 
         $balitaIdTerpilih = $request->input('balita_id');
+        $kodeVaksin = (string) $request->query('jenis_vaksin', '');
 
         return view('imunisasi.create', [
             'balita' => $balita,
             'balitaIdTerpilih' => $balitaIdTerpilih,
-            'jenisVaksinList' => config('imunisasi.jenis_vaksin'),
+            'jenisVaksinGroups' => ImunisasiScheduleService::jenisVaksinDikelompokkan(),
+            'jenisVaksinTerpilih' => ImunisasiScheduleService::labelUntukKode($kodeVaksin),
+            'tanggalDefault' => now()->format('Y-m-d'),
         ]);
     }
 
@@ -126,14 +134,14 @@ class ImunisasiController extends Controller
             ->orderBy('name')
             ->get()
             ->map(function ($b) {
-                $b->usia_bulan = $b->birth_date->diffInMonths(now());
+                $b->usia_bulan = BalitaResource::calculateUsiaBulan($b->birth_date);
                 return $b;
             });
 
         return view('imunisasi.edit', [
             'imunisasi' => $imunisasi,
             'balita' => $balita,
-            'jenisVaksinList' => config('imunisasi.jenis_vaksin'),
+            'jenisVaksinGroups' => ImunisasiScheduleService::jenisVaksinDikelompokkan(),
         ]);
     }
 
