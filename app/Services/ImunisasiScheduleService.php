@@ -78,7 +78,7 @@ class ImunisasiScheduleService
         return $tanggal;
     }
 
-    public static function tanggalTenggat(
+    public static function tanggalTarget(
         CarbonInterface $tanggalLahir,
         CarbonInterface $tanggalMulai,
         array $item
@@ -97,16 +97,79 @@ class ImunisasiScheduleService
                 ->addMonthsNoOverflow((int) $tenggat['bulan']);
         }
 
-        return CarbonImmutable::parse($tanggalMulai->format('Y-m-d'), config('app.timezone'))
-            ->startOfDay()
-            ->addDays((int) config('imunisasi.toleransi_hari', 30));
+        return CarbonImmutable::parse($tanggalMulai->format('Y-m-d'), config('app.timezone'))->startOfDay();
     }
 
-    public function untukBalita(Balita $balita, ?CarbonInterface $today = null): array
+    public static function tanggalTenggat(
+        CarbonInterface $tanggalLahir,
+        CarbonInterface $tanggalMulai,
+        array $item
+    ): CarbonImmutable {
+        return self::tanggalTarget($tanggalLahir, $tanggalMulai, $item)
+            ->addDays((int) config('imunisasi.toleransi_hari', 0));
+    }
+
+    public static function statusDosis(
+        CarbonInterface $tanggalTarget,
+        CarbonInterface $hariIni,
+        int $toleransiHari,
+        bool $tandaiTerlambat,
+        ?CarbonInterface $tanggalDiberikan = null
+    ): array {
+        if ($tanggalDiberikan !== null) {
+            return [
+                'status' => 'sudah',
+                'terlambat' => false,
+                'hari_terlambat' => null,
+                'label_terlambat' => null,
+            ];
+        }
+
+        $timezone = config('app.timezone');
+        $target = CarbonImmutable::parse($tanggalTarget->format('Y-m-d'), $timezone)->startOfDay();
+        $hari = CarbonImmutable::parse($hariIni->format('Y-m-d'), $timezone)->startOfDay();
+
+        if ($hari->lt($target)) {
+            return [
+                'status' => 'belum_waktunya',
+                'terlambat' => false,
+                'hari_terlambat' => null,
+                'label_terlambat' => null,
+            ];
+        }
+
+        $batasToleransi = $target->addDays($toleransiHari);
+        if ($hari->lte($batasToleransi) || ! $tandaiTerlambat) {
+            return [
+                'status' => 'waktunya',
+                'terlambat' => false,
+                'hari_terlambat' => null,
+                'label_terlambat' => null,
+            ];
+        }
+
+        $hariTerlambat = (int) $batasToleransi->diffInDays($hari);
+
+        return [
+            'status' => 'terlambat',
+            'terlambat' => true,
+            'hari_terlambat' => $hariTerlambat,
+            'label_terlambat' => self::labelTerlambat($hariTerlambat),
+        ];
+    }
+
+    public static function labelTerlambat(int $hari): string
+    {
+        return $hari < 30
+            ? "Terlambat {$hari} hari"
+            : 'Terlambat '.(int) floor($hari / 30).' bulan';
+    }
+
+    public function susun(Balita $balita, ?CarbonInterface $tanggal = null): array
     {
         $timezone = config('app.timezone');
         $hariIni = CarbonImmutable::parse(
-            ($today ?? CarbonImmutable::now($timezone))->format('Y-m-d'),
+            ($tanggal ?? CarbonImmutable::now($timezone))->format('Y-m-d'),
             $timezone
         )->startOfDay();
         $catatan = Imunisasi::query()
@@ -116,6 +179,56 @@ class ImunisasiScheduleService
             ->orderBy('id')
             ->get();
 
+        return $this->susunDenganCatatan($balita, $catatan, $hariIni);
+    }
+
+    public function untukBalita(Balita $balita, ?CarbonInterface $today = null): array
+    {
+        return $this->susun($balita, $today);
+    }
+
+    public function jumlahTerlambat(Collection $balita, ?CarbonInterface $tanggal = null): array
+    {
+        $balita = $balita->filter(fn ($anak): bool => $anak instanceof Balita)->keyBy(
+            fn (Balita $anak): int => (int) $anak->getKey()
+        );
+        $jumlahPerBalita = array_fill_keys($balita->keys()->all(), 0);
+
+        if ($balita->isEmpty()) {
+            return $jumlahPerBalita;
+        }
+
+        $timezone = config('app.timezone');
+        $hariIni = CarbonImmutable::parse(
+            ($tanggal ?? CarbonImmutable::now($timezone))->format('Y-m-d'),
+            $timezone
+        )->startOfDay();
+        $catatanPerBalita = Imunisasi::query()
+            ->whereIn('balita_id', $balita->keys())
+            ->orderBy('tanggal')
+            ->orderBy('id')
+            ->get()
+            ->groupBy('balita_id');
+
+        foreach ($balita as $id => $anak) {
+            $hasil = $this->susunDenganCatatan(
+                $anak,
+                $catatanPerBalita->get($id, collect()),
+                $hariIni,
+                false
+            );
+            $jumlahPerBalita[$id] = $hasil['ringkasan']['terlambat'];
+        }
+
+        return $jumlahPerBalita;
+    }
+
+    private function susunDenganCatatan(
+        Balita $balita,
+        Collection $catatan,
+        CarbonInterface $hariIni,
+        bool $muatPetugas = true
+    ): array {
         $jadwal = self::jadwal();
         $labelKeKode = [];
         foreach ($jadwal as $item) {
@@ -125,12 +238,10 @@ class ImunisasiScheduleService
         $catatanPerKode = [];
         $diLuarJadwal = [];
         foreach ($catatan as $record) {
-            $kode = $labelKeKode[$record->jenis_vaksin]
-                ?? config('imunisasi.alias_legacy')[$record->jenis_vaksin]
-                ?? null;
+            $kode = $labelKeKode[$record->jenis_vaksin] ?? self::kodeUntukLabel($record->jenis_vaksin);
 
             if ($kode === null || self::labelUntukKode($kode) === null) {
-                $diLuarJadwal[] = $this->formatCatatan($record);
+                $diLuarJadwal[] = $this->formatCatatan($record, $muatPetugas);
                 continue;
             }
 
@@ -163,17 +274,15 @@ class ImunisasiScheduleService
                 (int) $aturan['usia_bulan'],
                 $catatanDosisSebelumnya?->tanggal
             );
+            $tanggalTarget = self::tanggalTarget($balita->birth_date, $tanggalMulai, $aturan);
             $tanggalTenggat = self::tanggalTenggat($balita->birth_date, $tanggalMulai, $aturan);
-
-            if ($diberikan !== null) {
-                $status = 'selesai';
-            } elseif ($hariIni->lt($tanggalMulai)) {
-                $status = 'belum_waktunya';
-            } elseif ($hariIni->lte($tanggalTenggat)) {
-                $status = 'waktunya';
-            } else {
-                $status = 'lewat_batas';
-            }
+            $hasilStatus = self::statusDosis(
+                $tanggalTarget,
+                $hariIni,
+                (int) config('imunisasi.toleransi_hari', 0),
+                (bool) ($aturan['tandai_terlambat'] ?? true),
+                $diberikan?->tanggal
+            );
 
             $catatanItem = null;
             if ($catatanDosisSebelumnya === null && $dosisSebelumnya !== null) {
@@ -192,8 +301,11 @@ class ImunisasiScheduleService
                 'urutan' => $aturan['urutan'],
                 'tanggal_mulai' => $tanggalMulai->format('Y-m-d'),
                 'tanggal_tenggat' => $tanggalTenggat->format('Y-m-d'),
-                'status' => $status,
-                'diberikan' => $diberikan ? $this->formatCatatan($diberikan) : null,
+                'status' => $hasilStatus['status'],
+                'terlambat' => $hasilStatus['terlambat'],
+                'hari_terlambat' => $hasilStatus['hari_terlambat'],
+                'label_terlambat' => $hasilStatus['label_terlambat'],
+                'diberikan' => $diberikan ? $this->formatCatatan($diberikan, $muatPetugas) : null,
                 'catatan' => $catatanItem,
                 'tanggal_mulai_obj' => $tanggalMulai,
             ];
@@ -212,19 +324,25 @@ class ImunisasiScheduleService
 
         $items = array_values($items);
         $ringkasan = [
-            'selesai' => collect($items)->where('status', 'selesai')->count(),
+            'selesai' => collect($items)->where('status', 'sudah')->count(),
             'waktunya' => collect($items)->where('status', 'waktunya')->count(),
             'belum_waktunya' => collect($items)->where('status', 'belum_waktunya')->count(),
-            'belum_diberikan' => collect($items)->where('status', 'lewat_batas')->count(),
+            'belum_diberikan' => collect($items)->where('status', 'terlambat')->count(),
+            'terlambat' => collect($items)->where('status', 'terlambat')->count(),
+            'daftar_terlambat' => collect($items)
+                ->where('status', 'terlambat')
+                ->pluck('label')
+                ->values()
+                ->all(),
             'total' => count($items),
         ];
         $berikutnya = collect($items)
-            ->whereIn('status', ['waktunya', 'lewat_batas', 'belum_waktunya'])
+            ->whereIn('status', ['waktunya', 'terlambat', 'belum_waktunya'])
             ->sortBy(fn (array $item): string => sprintf(
                 '%d|%s|%03d',
                 match ($item['status']) {
                     'waktunya' => 0,
-                    'lewat_batas' => 1,
+                    'terlambat' => 1,
                     default => 2,
                 },
                 $item['tanggal_mulai'],
@@ -251,13 +369,13 @@ class ImunisasiScheduleService
         ];
     }
 
-    private function formatCatatan(Imunisasi $record): array
+    private function formatCatatan(Imunisasi $record, bool $muatPetugas = true): array
     {
         return [
             'id' => $record->getKey(),
             'jenis_vaksin' => $record->jenis_vaksin,
             'tanggal' => $record->tanggal?->format('Y-m-d'),
-            'petugas' => $record->petugas?->name,
+            'petugas' => $muatPetugas ? $record->petugas?->name : null,
             'no_batch' => $record->no_batch,
         ];
     }

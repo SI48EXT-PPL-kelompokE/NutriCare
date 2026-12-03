@@ -15,7 +15,7 @@ class JadwalImunisasiController extends Controller
         Gate::authorize('lihatJadwal', $balita);
 
         $balita->load('orangTua');
-        $hasil = $service->untukBalita($balita, CarbonImmutable::today());
+        $hasil = $service->susun($balita, CarbonImmutable::today());
 
         return view('imunisasi.jadwal', [
             'balita' => $balita,
