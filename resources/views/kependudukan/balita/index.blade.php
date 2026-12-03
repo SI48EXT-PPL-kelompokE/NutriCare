@@ -233,6 +233,17 @@
                                     <span>Lihat Detail</span>
                                 </a>
 
+                                @can('lihatJadwal', $balita)
+                                <a
+                                    href="{{ route('balita.kartu-imunisasi', $balita) }}"
+                                    id="kartu-imunisasi-pdf-{{ $balita->id }}"
+                                    role="menuitem"
+                                    class="flex items-center gap-2.5 px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 hover:text-teal-700 transition-colors"
+                                >
+                                    <span>Kartu Imunisasi PDF</span>
+                                </a>
+                                @endcan
+
                                 @can('access-module', ['balita', 'edit'])
                                 <button
                                     type="button"
