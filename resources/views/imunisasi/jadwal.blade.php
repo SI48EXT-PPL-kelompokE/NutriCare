@@ -44,10 +44,10 @@
 
     <section class="mb-6 grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4" aria-label="Ringkasan jadwal">
         @foreach([
-            ['label' => 'Selesai', 'value' => $jadwal['ringkasan']['selesai'], 'tone' => 'text-emerald-700'],
+            ['label' => 'Sudah diberikan', 'value' => $jadwal['ringkasan']['selesai'], 'tone' => 'text-emerald-700'],
             ['label' => 'Waktunya diberikan', 'value' => $jadwal['ringkasan']['waktunya'], 'tone' => 'text-amber-700'],
+            ['label' => 'Terlambat', 'value' => $jadwal['ringkasan']['terlambat'], 'tone' => 'text-rose-700'],
             ['label' => 'Belum waktunya', 'value' => $jadwal['ringkasan']['belum_waktunya'], 'tone' => 'text-slate-600'],
-            ['label' => 'Belum diberikan', 'value' => $jadwal['ringkasan']['belum_diberikan'], 'tone' => 'text-slate-700'],
         ] as $stat)
             <div class="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
                 <p class="text-sm text-slate-500">{{ $stat['label'] }}</p>
@@ -55,6 +55,16 @@
             </div>
         @endforeach
     </section>
+
+    @if($jadwal['ringkasan']['terlambat'] > 0)
+        <aside class="mb-6 rounded-xl border border-rose-200 bg-rose-50 p-4 text-rose-950" role="status">
+            <p class="font-semibold">
+                Ada {{ $jadwal['ringkasan']['terlambat'] }} dosis imunisasi yang melewati jadwal dan belum tercatat:
+                {{ implode(', ', $jadwal['ringkasan']['daftar_terlambat']) }}.
+            </p>
+            <p class="mt-1 text-sm">Jika dosis sudah diberikan, catat riwayatnya (mis. dari Buku KIA).</p>
+        </aside>
+    @endif
 
     <section class="mb-6 rounded-2xl border border-teal-200 bg-teal-50 p-4 sm:p-5" aria-labelledby="next-vaccine-title">
         <h2 id="next-vaccine-title" class="font-bold text-teal-950">Imunisasi berikutnya</h2>
@@ -93,7 +103,7 @@
                                 $tanggalMulai = \Carbon\Carbon::parse($item['tanggal_mulai'])->locale('id')->isoFormat('D MMM YYYY');
                                 $tanggalTenggat = \Carbon\Carbon::parse($item['tanggal_tenggat'])->locale('id')->isoFormat('D MMM YYYY');
                             @endphp
-                            <tr>
+                            <tr data-kode-dosis="{{ $item['kode'] }}" class="{{ $item['status'] === 'terlambat' ? 'bg-rose-50/60' : '' }}">
                                 <td class="px-4 py-4 align-top">
                                     <div class="font-semibold text-slate-900">{{ $item['label'] }}</div>
                                     <div class="mt-1 text-xs text-slate-500">Dosis ke-{{ $item['dosis_ke'] }}</div>
@@ -106,9 +116,9 @@
                                     <div class="mt-1 text-xs text-slate-500">Tenggat: {{ $tanggalTenggat }}</div>
                                 </td>
                                 <td class="px-4 py-4 align-top">
-                                    @if($item['status'] === 'selesai')
+                                    @if($item['status'] === 'sudah')
                                         <span class="inline-flex items-center gap-1 rounded-full bg-emerald-100 px-2.5 py-1 text-xs font-semibold text-emerald-800">
-                                            <span aria-hidden="true">✓</span> Selesai
+                                            <span aria-hidden="true">✓</span> Sudah diberikan
                                         </span>
                                         <p class="mt-1 text-xs text-slate-600">
                                             {{ \Carbon\Carbon::parse($item['diberikan']['tanggal'])->locale('id')->isoFormat('D MMM YYYY') }}
@@ -118,14 +128,14 @@
                                         <span class="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2.5 py-1 text-xs font-semibold text-amber-900">
                                             <span aria-hidden="true">◷</span> Waktunya diberikan
                                         </span>
+                                    @elseif($item['status'] === 'terlambat')
+                                        <span class="inline-flex items-center gap-1 rounded-full bg-rose-100 px-2.5 py-1 text-xs font-semibold text-rose-800">
+                                            <span aria-hidden="true">!</span> Terlambat
+                                        </span>
+                                        <p class="mt-1 text-xs font-semibold text-rose-800">{{ $item['label_terlambat'] }}</p>
                                     @elseif($item['status'] === 'belum_waktunya')
                                         <span class="inline-flex items-center gap-1 rounded-full bg-slate-100 px-2.5 py-1 text-xs font-semibold text-slate-700">
                                             <span aria-hidden="true">○</span> Belum waktunya
-                                        </span>
-                                    @else
-                                        {{-- KF-19: penanda terlambat --}}
-                                        <span class="inline-flex items-center gap-1 rounded-full bg-slate-200 px-2.5 py-1 text-xs font-semibold text-slate-700">
-                                            <span aria-hidden="true">!</span> Belum diberikan
                                         </span>
                                     @endif
                                 </td>
@@ -179,6 +189,6 @@
     @endif
 
     <p class="mt-6 rounded-xl border border-blue-200 bg-blue-50 p-4 text-sm leading-6 text-blue-950">
-        Jadwal mengikuti program imunisasi rutin Kemenkes. Jarak minimum antar dosis dan toleransi waktu adalah ketentuan sistem dan perlu dikonfirmasi tenaga kesehatan. Keputusan pemberian imunisasi ditetapkan oleh tenaga kesehatan.
+        Penanda 'terlambat' muncul bila tanggal target sudah lewat dan dosis belum tercatat. Keputusan pemberian imunisasi ditetapkan oleh tenaga kesehatan.
     </p>
 @endsection

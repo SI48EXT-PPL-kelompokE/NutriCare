@@ -37,11 +37,24 @@ JE (Japanese Encephalitis) usia 10 bulan tidak dimasukkan secara default karena 
 - Untuk dosis seri, tanggal mulai menyesuaikan tanggal pemberian dosis sebelumnya ditambah jarak minimum 28 hari bila tanggal tersebut melewati tanggal jadwal.
 - Tenggat umum adalah 30 hari setelah tanggal mulai. BCG dan OPV 1 memiliki tenggat khusus satu bulan setelah lahir; HB-0 tujuh hari setelah lahir.
 - Jarak 28 hari dan toleransi 30 hari adalah usulan teknis sistem, bukan pengganti arahan klinis. Tenggat HB-0 perlu dikonfirmasi tenaga kesehatan.
-- Item yang sudah memiliki catatan berstatus **Selesai**. Item dalam rentang tanggal berstatus **Waktunya diberikan**; sebelum tanggal mulai berstatus **Belum waktunya**. Item yang melewati tenggat tanpa catatan tetap ditampilkan netral sebagai **Belum diberikan**. Status data `lewat_batas` disediakan untuk kebutuhan KF-19; fitur ini tidak menampilkan lencana terlambat.
+- Dosis dengan catatan berstatus **Sudah diberikan**. Status dosis tanpa catatan mengikuti aturan penanda terlambat di bawah.
 - Jika dosis sebelumnya belum tercatat dan jadwal dosis sebelumnya sudah dimulai, item berikutnya diberi catatan informasi “Menunggu dosis sebelumnya”. Catatan ini tidak menghalangi petugas untuk mencatat pemberian.
 - Catatan yang labelnya tidak dapat dipetakan secara pasti muncul terpisah sebagai **Catatan di luar jadwal**. Catatan duplikat tidak dihapus; tanggal paling awal digunakan dan peringatan ditampilkan.
 
 Jadwal ini adalah alat bantu pemantauan. Jadwal tidak menangani bayi prematur, kondisi medis khusus, atau kebijakan imunisasi kejar (catch-up) lanjutan. Jadwal mengikuti program Kemenkes dan tidak menerapkan perbedaan rekomendasi IDAI. Keputusan pemberian imunisasi tetap ditetapkan tenaga kesehatan.
+
+## Penanda terlambat
+
+Status dosis ditentukan berdasarkan tanggal saja (tanpa jam), tanggal target dosis, dan catatan yang cocok dengan nama kanonik atau `alias_legacy`:
+
+1. **Sudah diberikan** (`sudah`): ada catatan imunisasi yang cocok. Tanggal pemberian yang jauh setelah target tetap tidak membuat dosis berstatus terlambat.
+2. **Terlambat** (`terlambat`): belum ada catatan, tanggal hari ini melewati tanggal target ditambah toleransi, dan `tandai_terlambat` dosis bernilai `true`.
+3. **Waktunya diberikan** (`waktunya`): belum ada catatan dan hari ini berada pada atau setelah target hingga hari terakhir toleransi. Bila `tandai_terlambat` bernilai `false`, dosis yang lewat target tetap ditampilkan sebagai waktunya.
+4. **Belum waktunya** (`belum_waktunya`): tanggal target masih di masa depan.
+
+Nilai global `toleransi_hari` di `config/imunisasi.php` saat ini `0`. Nilai ini keputusan tim dan perlu dikonfirmasi bidan; misalnya `30` dapat dipertimbangkan untuk satu siklus Posyandu. Ubah angka tersebut untuk menggeser batas akhir status waktunya. Setiap entri jadwal memiliki `tandai_terlambat` (default `true`); ubah menjadi `false` bila dosis tertentu tidak boleh diberi penanda. `batas_maks_bulan` tidak digunakan untuk menentukan status dan tetap `null` karena belum ada sumber terverifikasi untuk batas usia dosis.
+
+Dosis historis tanpa catatan yang cocok akan tetap ditampilkan terlambat sampai riwayatnya dicatat. Cocokkan dan catat riwayat dari Buku KIA, atau matikan `tandai_terlambat` pada dosis tertentu bila memang diperlukan. Penanda hanya alat bantu pemantauan; keputusan pemberian imunisasi tetap oleh tenaga kesehatan. Untuk KF-20, status dan label terlambat pada jadwal dapat dipakai sebagai titik sambung bagi kartu imunisasi, tanpa mengubah keputusan klinis.
 
 ## Label lama dan penyelarasan
 

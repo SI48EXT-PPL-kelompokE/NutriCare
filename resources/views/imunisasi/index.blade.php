@@ -129,6 +129,13 @@
                         <td class="px-4 py-3">
                             <div class="font-semibold text-sm text-slate-800">{{ $item->balita->name }}</div>
                             <div class="text-xs text-slate-500">{{ $item->balita->orangTua->name ?? '-' }}</div>
+                            @if(($jumlahTerlambat[$item->balita_id] ?? 0) > 0)
+                                <a href="{{ route('balita.jadwal-imunisasi', $item->balita_id) }}"
+                                   class="mt-1 inline-flex min-h-11 items-center gap-1 rounded-full bg-rose-100 px-3 text-xs font-semibold text-rose-800 hover:bg-rose-200">
+                                    <span aria-hidden="true">!</span>
+                                    {{ $jumlahTerlambat[$item->balita_id] }} dosis terlambat
+                                </a>
+                            @endif
                         </td>
                         <td class="px-4 py-3 text-sm text-slate-700">{{ $item->jenis_vaksin }}</td>
                         <td class="px-4 py-3 text-sm text-slate-700">

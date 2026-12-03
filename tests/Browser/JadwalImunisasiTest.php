@@ -62,7 +62,7 @@ class JadwalImunisasiTest extends DuskTestCase
                 ->type('password', 'password')
                 ->press('Masuk ke Sistem')
                 ->visit($urlJadwal)
-                ->assertSee('Selesai')
+                ->assertSee('Sudah diberikan')
                 ->assertSee('Waktunya diberikan')
                 ->resize(360, 900)
                 ->assertScript('document.documentElement.scrollWidth <= document.documentElement.clientWidth', true)
@@ -81,7 +81,7 @@ class JadwalImunisasiTest extends DuskTestCase
             $browser->visit($urlJadwal)
                 ->assertPathIs('/balita/'.$balita->id.'/jadwal-imunisasi')
                 ->assertSee('Jadwal Imunisasi')
-                ->assertSee('Selesai');
+                ->assertSee('Sudah diberikan');
         });
     }
 }
