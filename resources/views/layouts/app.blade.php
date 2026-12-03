@@ -72,11 +72,18 @@
                 <!-- Notification Bell -->
                 @auth
                     @php
-                        $notifTableReady = \Illuminate\Support\Facades\Schema::hasTable('notifications');
-                        $unreadNotifCount = $notifTableReady ? auth()->user()->unreadNotifications()->count() : 0;
-                        $fetchedNotifications = $notifTableReady ? auth()->user()->notifications()->latest()->take(21)->get() : collect();
-                        $hasMoreNotifications = $fetchedNotifications->count() > 20;
-                        $headerNotifications = $fetchedNotifications->take(20);
+                        try {
+                            $fetchedNotifications = auth()->user()->notifications()->latest()->take(21)->get();
+                            $hasMoreNotifications = $fetchedNotifications->count() > 20;
+                            $unreadNotifCount = $hasMoreNotifications
+                                ? auth()->user()->unreadNotifications()->count()
+                                : $fetchedNotifications->whereNull('read_at')->count();
+                            $headerNotifications = $fetchedNotifications->take(20);
+                        } catch (\Illuminate\Database\QueryException) {
+                            $unreadNotifCount = 0;
+                            $hasMoreNotifications = false;
+                            $headerNotifications = collect();
+                        }
                     @endphp
                     <div class="relative" x-data="{ open: false }" @click.outside="open = false">
                         <button
