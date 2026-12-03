@@ -6,6 +6,7 @@ use App\Http\Controllers\BalitaViewController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\GrafikPertumbuhanController;
 use App\Http\Controllers\ImunisasiController;
+use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\OrangTuaViewController;
 use App\Http\Controllers\PaketPmtController;
 use App\Http\Controllers\PengaduanController;
@@ -78,16 +79,28 @@ Route::prefix('edukasi')->name('edukasi.')->group(function () {
 
 // Modul Layanan Warga - PBI 16: Konseling Gizi Balita
 Route::middleware('auth:web')->group(function () {
+    Route::post('notifikasi/baca-semua', [NotificationController::class, 'readAll'])->name('notifications.read-all');
+    Route::post('notifikasi/{id}/baca', [NotificationController::class, 'read'])->name('notifications.read');
+
     Route::middleware("can:access-module,'konseling','edit'")->group(function () {
         Route::get('konseling/cek-ketersediaan', [SesiKonselingController::class, 'cekKetersediaan'])->name('konseling.cek-ketersediaan');
         Route::patch('konseling/{konseling}/jadwalkan', [SesiKonselingController::class, 'jadwalkan'])->name('konseling.jadwalkan');
         Route::patch('konseling/{konseling}/selesai', [SesiKonselingController::class, 'selesai'])->name('konseling.selesai');
     });
-    Route::resource('konseling', SesiKonselingController::class)
-        ->middlewareFor(['index', 'show'], "can:access-module,'konseling','view'")
-        ->middlewareFor(['create', 'store'], "can:access-module,'konseling','create'")
-        ->middlewareFor(['edit', 'update'], "can:access-module,'konseling','edit'")
-        ->middlewareFor('destroy', "can:access-module,'konseling','delete'");
+    Route::get('konseling', [SesiKonselingController::class, 'index'])
+        ->middleware('can:access-konseling-portal')->name('konseling.index');
+    Route::get('konseling/create', [SesiKonselingController::class, 'create'])
+        ->middleware("can:access-module,'konseling','create'")->name('konseling.create');
+    Route::post('konseling', [SesiKonselingController::class, 'store'])
+        ->middleware("can:access-module,'konseling','create'")->name('konseling.store');
+    Route::get('konseling/{konseling}/edit', [SesiKonselingController::class, 'edit'])
+        ->middleware("can:access-module,'konseling','edit'")->name('konseling.edit');
+    Route::put('konseling/{konseling}', [SesiKonselingController::class, 'update'])
+        ->middleware("can:access-module,'konseling','edit'")->name('konseling.update');
+    Route::delete('konseling/{konseling}', [SesiKonselingController::class, 'destroy'])
+        ->middleware("can:access-module,'konseling','delete'")->name('konseling.destroy');
+    Route::get('konseling/{konseling}', [SesiKonselingController::class, 'show'])
+        ->middleware('can:access-konseling-portal')->name('konseling.show');
 });
 
 // Modul Logistik PMT - PBI 8 (Master Paket PMT) & PBI 9 (CRUD Stok Gudang)
