@@ -6,7 +6,9 @@ use Illuminate\Database\Seeder;
 use App\Models\Imunisasi;
 use App\Models\Balita;
 use App\Models\User;
-use Carbon\Carbon;
+use App\Http\Resources\BalitaResource;
+use App\Services\ImunisasiScheduleService;
+use Carbon\CarbonImmutable;
 
 class ImunisasiSeeder extends Seeder
 {
@@ -22,20 +24,21 @@ class ImunisasiSeeder extends Seeder
         $totalImunisasi = 0;
 
         foreach ($balitas as $balita) {
-            $umurBulan = Carbon::parse($balita->birth_date)->diffInMonths(now());
-            
-            // Tambahkan 2-4 imunisasi per balita saja
-            $jumlahImun = rand(2, min(4, $umurBulan + 1));
-            $vaksinList = ['HB-0', 'BCG', 'DPT-HB-Hib 1', 'DPT-HB-Hib 2', 'Campak/MR'];
-            
-            for ($i = 0; $i < $jumlahImun; $i++) {
-                $tanggal = Carbon::parse($balita->birth_date)->addMonths(rand(0, $umurBulan));
-                
-                if (!$tanggal->isFuture()) {
+            $umurBulan = BalitaResource::calculateUsiaBulan($balita->birth_date);
+            $aturanLayak = collect(ImunisasiScheduleService::jadwal())
+                ->filter(fn (array $item): bool => $item['usia_bulan'] <= $umurBulan)
+                ->sortBy('urutan')
+                ->take(rand(2, 4));
+
+            foreach ($aturanLayak as $aturan) {
+                $tanggal = CarbonImmutable::parse($balita->birth_date->format('Y-m-d'))
+                    ->addMonthsNoOverflow($aturan['usia_bulan']);
+
+                if ($tanggal->lte(now())) {
                     Imunisasi::create([
                         'balita_id' => $balita->id,
                         'user_id' => $faker->randomElement($petugasIds),
-                        'jenis_vaksin' => $vaksinList[$i % count($vaksinList)],
+                        'jenis_vaksin' => $aturan['label'],
                         'tanggal' => $tanggal,
                         'no_batch' => 'BATCH-' . strtoupper($faker->bothify('??###')),
                     ]);

@@ -6,6 +6,7 @@ use App\Http\Controllers\BalitaViewController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\GrafikPertumbuhanController;
 use App\Http\Controllers\ImunisasiController;
+use App\Http\Controllers\JadwalImunisasiController;
 use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\OrangTuaViewController;
 use App\Http\Controllers\PaketPmtController;
@@ -144,6 +145,9 @@ Route::middleware('auth:web')->group(function () {
         ->middlewareFor(['create', 'store'], "can:access-module,'imunisasi','create'")
         ->middlewareFor(['edit', 'update'], "can:access-module,'imunisasi','edit'")
         ->middlewareFor('destroy', "can:access-module,'imunisasi','delete'");
+
+    Route::get('balita/{balita}/jadwal-imunisasi', [JadwalImunisasiController::class, 'show'])
+        ->name('balita.jadwal-imunisasi');
 
     // KF-16: Grafik pertumbuhan balita (Chart.js)
     Route::get('kms-anak-saya', [GrafikPertumbuhanController::class, 'anakSaya'])->name('kms.anak-saya');

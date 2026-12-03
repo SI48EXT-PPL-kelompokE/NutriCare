@@ -1,0 +1,87 @@
+<?php
+
+namespace Tests\Browser;
+
+use App\Models\Balita;
+use App\Models\Imunisasi;
+use App\Models\Role;
+use App\Models\User;
+use Illuminate\Foundation\Testing\DatabaseMigrations;
+use Laravel\Dusk\Browser;
+use Tests\DuskTestCase;
+
+class JadwalImunisasiTest extends DuskTestCase
+{
+    use DatabaseMigrations;
+
+    public function test_nakes_mencatat_imunisasi_dari_jadwal_balita(): void
+    {
+        if (! file_exists(base_path('vendor/laravel/dusk/bin/chromedriver-win.exe'))) {
+            $this->markTestSkipped('ChromeDriver tidak tersedia. Jalankan: php artisan dusk:chrome-driver');
+        }
+
+        $role = Role::create(['name_role' => 'Nakes / Bidan']);
+        $role->permissions()->create([
+            'name' => 'Imunisasi',
+            'module_name' => 'imunisasi',
+            'can_view' => true,
+            'can_create' => true,
+            'can_edit' => true,
+            'can_delete' => false,
+        ]);
+        $role->permissions()->create([
+            'name' => 'Balita',
+            'module_name' => 'balita',
+            'can_view' => true,
+            'can_create' => false,
+            'can_edit' => false,
+            'can_delete' => false,
+        ]);
+        $nakes = User::factory()->create([
+            'role_id' => $role->id,
+            'email' => 'jadwal-imunisasi-dusk@example.test',
+            'username' => 'jadwal-imunisasi-dusk',
+            'password' => bcrypt('password'),
+        ]);
+        $balita = Balita::factory()->create([
+            'name' => 'Balita Jadwal Dusk',
+            'birth_date' => now()->subMonths(2)->subDays(10)->toDateString(),
+        ]);
+        Imunisasi::factory()->create([
+            'balita_id' => $balita->id,
+            'user_id' => $nakes->id,
+            'jenis_vaksin' => 'Hepatitis B (HB-0)',
+            'tanggal' => $balita->birth_date,
+        ]);
+
+        $urlJadwal = route('balita.jadwal-imunisasi', $balita);
+
+        $this->browse(function (Browser $browser) use ($nakes, $balita, $urlJadwal): void {
+            $browser->visit(route('login'))
+                ->type('username', $nakes->username)
+                ->type('password', 'password')
+                ->press('Masuk ke Sistem')
+                ->visit($urlJadwal)
+                ->assertSee('Sudah diberikan')
+                ->assertSee('Waktunya diberikan')
+                ->resize(360, 900)
+                ->assertScript('document.documentElement.scrollWidth <= document.documentElement.clientWidth', true)
+                ->screenshot('jadwal-imunisasi-360')
+                ->resize(768, 1024)
+                ->assertScript('document.documentElement.scrollWidth <= document.documentElement.clientWidth', true)
+                ->screenshot('jadwal-imunisasi-768')
+                ->resize(1440, 1000)
+                ->assertScript('document.documentElement.scrollWidth <= document.documentElement.clientWidth', true)
+                ->screenshot('jadwal-imunisasi-1440')
+                ->clickLink('Catat')
+                ->assertSelected('jenis_vaksin', 'BCG')
+                ->assertSelected('balita_id', (string) $balita->id)
+                ->press('Simpan');
+
+            $browser->visit($urlJadwal)
+                ->assertPathIs('/balita/'.$balita->id.'/jadwal-imunisasi')
+                ->assertSee('Jadwal Imunisasi')
+                ->assertSee('Sudah diberikan');
+        });
+    }
+}

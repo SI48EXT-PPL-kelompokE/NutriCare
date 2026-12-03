@@ -20,7 +20,9 @@ class BalitaPolicy
      */
     public function before(User $user, string $ability): ?bool
     {
-        if ($user->active_status && $user->role?->name_role === Role::ADMIN) {
+        if ($ability === 'lihatPertumbuhan'
+            && $user->active_status
+            && $user->role?->name_role === Role::ADMIN) {
             return true;
         }
 
@@ -51,5 +53,20 @@ class BalitaPolicy
         }
 
         return false;
+    }
+
+    public function lihatJadwal(User $user, Balita $balita): bool
+    {
+        if (! $user->active_status) {
+            return false;
+        }
+
+        $role = $user->role?->name_role;
+        if (in_array($role, ['Nakes / Bidan', 'Kader Posyandu'], true)) {
+            return true;
+        }
+
+        return $role === Role::ADMIN
+            && $user->can('access-module', ['imunisasi', 'view']);
     }
 }

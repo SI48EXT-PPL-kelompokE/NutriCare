@@ -5,6 +5,8 @@ namespace App\Http\Controllers;
 use App\Models\Imunisasi;
 use App\Models\Balita;
 use App\Http\Requests\ImunisasiRequest;
+use App\Http\Resources\BalitaResource;
+use App\Services\ImunisasiScheduleService;
 use Illuminate\Http\Request;
 
 class ImunisasiController extends Controller
@@ -12,7 +14,7 @@ class ImunisasiController extends Controller
     /**
      * Display a listing of the resource.
      */
-    public function index(Request $request)
+    public function index(Request $request, ImunisasiScheduleService $service)
     {
         $query = Imunisasi::with(['balita.orangTua', 'petugas'])
             ->orderBy('tanggal', 'desc')
@@ -48,10 +50,19 @@ class ImunisasiController extends Controller
         }
 
         $imunisasi = $query->paginate(10)->withQueryString();
+        $balitaPadaHalaman = $imunisasi->getCollection()
+            ->pluck('balita')
+            ->filter()
+            ->unique('id')
+            ->values();
 
         return view('imunisasi.index', [
             'imunisasi' => $imunisasi,
-            'jenisVaksinList' => config('imunisasi.jenis_vaksin'),
+            'jumlahTerlambat' => $service->jumlahTerlambat($balitaPadaHalaman),
+            'jenisVaksinList' => array_values(array_unique(array_merge(
+                ImunisasiScheduleService::jenisVaksin(),
+                array_keys(config('imunisasi.alias_legacy', []))
+            ))),
         ]);
     }
 
@@ -65,16 +76,19 @@ class ImunisasiController extends Controller
             ->orderBy('name')
             ->get()
             ->map(function ($b) {
-                $b->usia_bulan = $b->birth_date->diffInMonths(now());
+                $b->usia_bulan = BalitaResource::calculateUsiaBulan($b->birth_date);
                 return $b;
             });
 
         $balitaIdTerpilih = $request->input('balita_id');
+        $kodeVaksin = (string) $request->query('jenis_vaksin', '');
 
         return view('imunisasi.create', [
             'balita' => $balita,
             'balitaIdTerpilih' => $balitaIdTerpilih,
-            'jenisVaksinList' => config('imunisasi.jenis_vaksin'),
+            'jenisVaksinGroups' => ImunisasiScheduleService::jenisVaksinDikelompokkan(),
+            'jenisVaksinTerpilih' => ImunisasiScheduleService::labelUntukKode($kodeVaksin),
+            'tanggalDefault' => now()->format('Y-m-d'),
         ]);
     }
 
@@ -101,16 +115,18 @@ class ImunisasiController extends Controller
     /**
      * Display the specified resource.
      */
-    public function show(Imunisasi $imunisasi)
+    public function show(Imunisasi $imunisasi, ImunisasiScheduleService $service)
     {
         $imunisasi->load(['balita.orangTua', 'petugas']);
         
         // Hitung usia balita dalam bulan saat imunisasi
         $usiaBulan = $imunisasi->balita->birth_date->diffInMonths($imunisasi->tanggal);
+        $jumlahTerlambat = $service->jumlahTerlambat(collect([$imunisasi->balita]));
 
         return view('imunisasi.show', [
             'imunisasi' => $imunisasi,
             'usiaBulan' => $usiaBulan,
+            'jumlahTerlambat' => $jumlahTerlambat[$imunisasi->balita->getKey()] ?? 0,
         ]);
     }
 
@@ -126,14 +142,14 @@ class ImunisasiController extends Controller
             ->orderBy('name')
             ->get()
             ->map(function ($b) {
-                $b->usia_bulan = $b->birth_date->diffInMonths(now());
+                $b->usia_bulan = BalitaResource::calculateUsiaBulan($b->birth_date);
                 return $b;
             });
 
         return view('imunisasi.edit', [
             'imunisasi' => $imunisasi,
             'balita' => $balita,
-            'jenisVaksinList' => config('imunisasi.jenis_vaksin'),
+            'jenisVaksinGroups' => ImunisasiScheduleService::jenisVaksinDikelompokkan(),
         ]);
     }
 
