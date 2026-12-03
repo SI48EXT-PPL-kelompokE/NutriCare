@@ -7,6 +7,7 @@ use App\Models\Imunisasi;
 use App\Models\Role;
 use App\Models\User;
 use App\Services\ImunisasiScheduleService;
+use Carbon\Carbon;
 use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
@@ -24,6 +25,7 @@ class JadwalImunisasiTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
+        Carbon::setTestNow('2026-03-10 12:00:00');
 
         $this->nakes = $this->userWithPermissions('Nakes / Bidan', [
             'imunisasi' => ['can_view', 'can_create', 'can_edit'],
@@ -37,6 +39,12 @@ class JadwalImunisasiTest extends TestCase
             'birth_date' => '2026-01-10',
             'name' => 'Balita Jadwal Uji',
         ]);
+    }
+
+    protected function tearDown(): void
+    {
+        Carbon::setTestNow();
+        parent::tearDown();
     }
 
     public function test_nakes_dan_kader_dapat_membuka_jadwal_guest_diarahkan_warga_ditolak(): void
@@ -68,14 +76,16 @@ class JadwalImunisasiTest extends TestCase
             ->assertOk();
     }
 
-    public function test_halaman_memuat_dua_puluh_item_dan_tidak_menampilkan_lencana_terlambat(): void
+    public function test_halaman_memuat_dua_puluh_item_dan_menampilkan_penanda_terlambat(): void
     {
         $response = $this->actingAs($this->nakes)
             ->get(route('balita.jadwal-imunisasi', $this->balita));
 
         $response->assertOk()
             ->assertViewIs('imunisasi.jadwal')
-            ->assertDontSee('terlambat');
+            ->assertSee('Terlambat')
+            ->assertSee('Ada 3 dosis imunisasi yang melewati jadwal dan belum tercatat')
+            ->assertSee('Hepatitis B (HB-0)', false);
         $response->assertViewHas('jadwal', fn (array $jadwal): bool => count($jadwal['item']) === 20);
         $response->assertSee('Keputusan pemberian imunisasi ditetapkan oleh tenaga kesehatan.');
     }
@@ -149,13 +159,14 @@ class JadwalImunisasiTest extends TestCase
             'tanggal' => '2026-01-10',
         ]);
 
-        $hasil = app(ImunisasiScheduleService::class)->untukBalita(
+        $hasil = app(ImunisasiScheduleService::class)->susun(
             $this->balita,
             CarbonImmutable::parse('2026-01-10')
         );
         $hb0 = collect($hasil['item'])->firstWhere('kode', 'hb0');
 
-        $this->assertSame('selesai', $hb0['status']);
+        $this->assertSame('sudah', $hb0['status']);
+        $this->assertFalse($hb0['terlambat']);
         $this->assertSame('2026-01-10', $hb0['diberikan']['tanggal']);
         $this->assertSame($this->nakes->name, $hb0['diberikan']['petugas']);
     }
@@ -184,10 +195,10 @@ class JadwalImunisasiTest extends TestCase
         );
         $items = collect($hasil['item'])->keyBy('kode');
 
-        $this->assertSame('selesai', $items['hb0']['status']);
+        $this->assertSame('sudah', $items['hb0']['status']);
         $this->assertSame('2026-01-10', $items['hb0']['diberikan']['tanggal']);
         $this->assertSame('waktunya', $items['dpthbhib1']['status']);
-        $this->assertSame('lewat_batas', $items['bcg']['status']);
+        $this->assertSame('terlambat', $items['bcg']['status']);
         $this->assertSame('Menunggu dosis sebelumnya', $items['opv2']['catatan']);
         $this->assertCount(1, $hasil['peringatan']);
         $this->assertCount(1, $hasil['di_luar_jadwal']);
@@ -201,8 +212,8 @@ class JadwalImunisasiTest extends TestCase
     {
         foreach ([
             ['today' => '2026-03-10', 'expected' => 'waktunya'],
-            ['today' => '2026-04-09', 'expected' => 'waktunya'],
-            ['today' => '2026-04-10', 'expected' => 'lewat_batas'],
+            ['today' => '2026-04-09', 'expected' => 'terlambat'],
+            ['today' => '2026-04-10', 'expected' => 'terlambat'],
         ] as $case) {
             $hasil = app(ImunisasiScheduleService::class)->untukBalita(
                 $this->balita,
@@ -229,7 +240,7 @@ class JadwalImunisasiTest extends TestCase
             CarbonImmutable::parse('2026-01-10')
         );
         $this->assertSame(20, $lewatJadwal['ringkasan']['belum_diberikan']);
-        $this->assertSame('lewat_batas', $lewatJadwal['berikutnya']['status']);
+        $this->assertSame('terlambat', $lewatJadwal['berikutnya']['status']);
     }
 
     public function test_command_penyelarasan_aman_saat_dry_run_dan_mengabaikan_label_ambigu(): void

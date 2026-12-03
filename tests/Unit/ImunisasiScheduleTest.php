@@ -60,7 +60,7 @@ class ImunisasiScheduleTest extends TestCase
             ImunisasiScheduleService::tanggalTenggat($lahir, $lahir, $jadwal['bcg'])->format('Y-m-d')
         );
         $this->assertSame(
-            '2026-03-02',
+            '2026-01-31',
             ImunisasiScheduleService::tanggalTenggat(
                 $lahir,
                 CarbonImmutable::parse('2026-01-31'),
