@@ -122,6 +122,10 @@
   }
 }
 
+[x-cloak] {
+  display: none !important;
+}
+
 /* Utilities */
 @layer utilities {
   .no-print {

@@ -71,6 +71,21 @@ class SesiKonseling extends Model
         return $query;
     }
 
+    public function scopeVisibleTo($query, User $user)
+    {
+        if ($user->can('access-module', ['konseling', 'view'])) {
+            return $query;
+        }
+
+        $orangTuaId = $user->orangTua?->id;
+
+        if (! $orangTuaId) {
+            return $query->whereRaw('1 = 0');
+        }
+
+        return $query->where('orang_tua_id', $orangTuaId);
+    }
+
     public function orangTua()
     {
         return $this->belongsTo(OrangTua::class, 'orang_tua_id');

@@ -14,7 +14,9 @@
                 <span class="text-slate-600 font-semibold">Sesi Konseling Gizi</span>
             </nav>
             <h1 class="text-xl font-bold text-slate-900 tracking-tight">Sesi Konseling Gizi Balita</h1>
-            <p class="text-xs text-slate-500 mt-0.5">Kelola pengajuan konsultasi gizi keluarga balita, penetapan jadwal nakes, dan pencatatan hasil konsultasi.</p>
+            <p class="text-xs text-slate-500 mt-0.5">
+                {{ ($isResident ?? false) ? 'Pantau status pengajuan konsultasi gizi, jadwal tenaga kesehatan, dan hasil evaluasi balita Anda.' : 'Kelola pengajuan konsultasi gizi keluarga balita, penetapan jadwal nakes, dan pencatatan hasil konsultasi.' }}
+            </p>
         </div>
 
         <div class="flex items-center gap-2">
@@ -189,6 +191,7 @@
                                     <circle cx="12" cy="12" r="3"></circle>
                                 </svg>
                             </a>
+                            @can('access-module', ['konseling', 'delete'])
                             <form action="{{ route('konseling.destroy', $sesi->id) }}" method="POST" onsubmit="return confirm('Apakah Anda yakin ingin menghapus data sesi konseling ini?');" class="inline">
                                 @csrf
                                 @method('DELETE')
@@ -202,6 +205,7 @@
                                     </svg>
                                 </button>
                             </form>
+                            @endcan
                         </div>
                     </td>
                 </tr>

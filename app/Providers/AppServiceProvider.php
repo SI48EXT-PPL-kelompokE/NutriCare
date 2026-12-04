@@ -54,6 +54,10 @@ class AppServiceProvider extends ServiceProvider
         Gate::define('access-kms-anak-saya', fn (User $user): bool => $user->active_status
             && $user->role?->name_role === Role::RESIDENT);
 
+        // PBI 16: portal konseling gizi dapat dibuka role berizin lihat (nakes) atau ajukan (warga).
+        Gate::define('access-konseling-portal', fn (User $user): bool => $user->can('access-module', ['konseling', 'view'])
+            || $user->can('access-module', ['konseling', 'create']));
+
         // PBI 17: portal pengaduan dapat dibuka role yang punya izin lihat (petugas) atau kirim (warga).
         Gate::define('access-pengaduan-portal', fn (User $user): bool => $user->can('access-module', ['pengaduan', 'view'])
             || $user->can('access-module', ['pengaduan', 'create']));

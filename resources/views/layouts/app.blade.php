@@ -70,14 +70,114 @@
                 </button>
 
                 <!-- Notification Bell -->
-                <div class="relative">
-                    <button type="button" class="p-2 text-slate-500 hover:text-slate-800 hover:bg-slate-100 rounded-xl transition-colors">
-                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"/>
-                        </svg>
-                    </button>
-                    <span class="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-rose-500"></span>
-                </div>
+                @auth
+                    @php
+                        try {
+                            $fetchedNotifications = auth()->user()->notifications()->latest()->take(21)->get();
+                            $hasMoreNotifications = $fetchedNotifications->count() > 20;
+                            $unreadNotifCount = $hasMoreNotifications
+                                ? auth()->user()->unreadNotifications()->count()
+                                : $fetchedNotifications->whereNull('read_at')->count();
+                            $headerNotifications = $fetchedNotifications->take(20);
+                        } catch (\Illuminate\Database\QueryException) {
+                            $unreadNotifCount = 0;
+                            $hasMoreNotifications = false;
+                            $headerNotifications = collect();
+                        }
+                    @endphp
+                    <div class="relative" x-data="{ open: false }" @click.outside="open = false">
+                        <button
+                            type="button"
+                            id="btnHeaderNotifications"
+                            @click="open = !open"
+                            :aria-expanded="open.toString()"
+                            aria-label="Notifikasi"
+                            class="relative p-2 text-slate-500 hover:text-slate-800 hover:bg-slate-100 rounded-xl transition-colors"
+                        >
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"/>
+                            </svg>
+                            @if ($unreadNotifCount > 0)
+                                <span
+                                    id="headerNotifBadge"
+                                    class="absolute -top-0.5 -right-0.5 min-w-[18px] h-[18px] px-1 rounded-full bg-rose-500 text-white text-[10px] font-bold flex items-center justify-center leading-none"
+                                >
+                                    {{ $unreadNotifCount > 9 ? '9+' : $unreadNotifCount }}
+                                </span>
+                            @endif
+                        </button>
+
+                        <div
+                            x-show="open"
+                            x-cloak
+                            x-transition.opacity.duration.150ms
+                            id="headerNotifDropdown"
+                            class="absolute right-0 mt-2 w-80 sm:w-96 bg-white border border-slate-200 rounded-2xl shadow-xl overflow-hidden z-40"
+                        >
+                            <div class="px-4 py-3 border-b border-slate-100 flex items-center justify-between gap-2 bg-slate-50/70">
+                                <div>
+                                    <span class="text-xs font-bold text-slate-900 block">Notifikasi</span>
+                                    <span class="text-[11px] text-slate-400">
+                                        {{ $unreadNotifCount > 0 ? $unreadNotifCount . ' belum dibaca' : 'Semua sudah dibaca' }}
+                                    </span>
+                                </div>
+                                @if ($unreadNotifCount > 0)
+                                    <form method="POST" action="{{ route('notifications.read-all') }}">
+                                        @csrf
+                                        <button type="submit" class="text-[11px] font-semibold text-teal-700 hover:text-teal-900">
+                                            Tandai semua dibaca
+                                        </button>
+                                    </form>
+                                @endif
+                            </div>
+
+                            <div class="max-h-80 overflow-y-auto divide-y divide-slate-100">
+                                @forelse ($headerNotifications as $notif)
+                                    @php
+                                        $isUnread = $notif->read_at === null;
+                                        $notifStatus = $notif->data['status'] ?? null;
+                                    @endphp
+                                    <form method="POST" action="{{ route('notifications.read', $notif->id) }}">
+                                        @csrf
+                                        <button
+                                            type="submit"
+                                            class="w-full text-left px-4 py-3 hover:bg-slate-50 transition-colors flex items-start gap-3 {{ $isUnread ? 'bg-teal-50/40' : '' }}"
+                                        >
+                                            <span class="w-2 h-2 rounded-full mt-1.5 shrink-0 {{ $isUnread ? 'bg-teal-600' : 'bg-slate-300' }}"></span>
+                                            <div class="min-w-0 flex-1 space-y-1">
+                                                <div class="flex items-center justify-between gap-2">
+                                                    <span class="text-[11px] font-bold text-slate-800 truncate">
+                                                        {{ $notif->data['topik'] ?? 'Pembaruan Status Konseling' }}
+                                                    </span>
+                                                    @if ($notifStatus)
+                                                        <span class="px-1.5 py-0.5 rounded text-[10px] font-semibold bg-slate-100 text-slate-600 shrink-0">
+                                                            {{ ucfirst($notifStatus) }}
+                                                        </span>
+                                                    @endif
+                                                </div>
+                                                <p class="text-[11px] text-slate-600 leading-relaxed">
+                                                    {{ $notif->data['pesan'] ?? 'Terdapat pembaruan status pada sesi konseling Anda.' }}
+                                                </p>
+                                                <span class="text-[10px] text-slate-400 block">
+                                                    {{ $notif->created_at?->diffForHumans() }}
+                                                </span>
+                                            </div>
+                                        </button>
+                                    </form>
+                                @empty
+                                    <div class="px-4 py-8 text-center text-xs text-slate-400">
+                                        Belum ada notifikasi untuk akun ini.
+                                    </div>
+                                @endforelse
+                            </div>
+                            @if ($hasMoreNotifications)
+                                <div class="px-4 py-2 text-center text-[11px] text-slate-400 bg-slate-50/70 border-t border-slate-100">
+                                    Menampilkan 20 notifikasi terbaru.
+                                </div>
+                            @endif
+                        </div>
+                    </div>
+                @endauth
 
                 <!-- User Profile Header -->
                 <div class="flex items-center gap-3 pl-2 border-l border-slate-200">
