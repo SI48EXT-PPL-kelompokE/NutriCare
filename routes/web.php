@@ -11,6 +11,7 @@ use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\KartuImunisasiController;
 use App\Http\Controllers\OrangTuaViewController;
 use App\Http\Controllers\PaketPmtController;
+use App\Http\Controllers\PemberianVitaminController;
 use App\Http\Controllers\PengaduanController;
 use App\Http\Controllers\PengukuranKmsController;
 use App\Http\Controllers\SesiKonselingController;
@@ -146,6 +147,12 @@ Route::middleware('auth:web')->group(function () {
         ->middlewareFor(['create', 'store'], "can:access-module,'imunisasi','create'")
         ->middlewareFor(['edit', 'update'], "can:access-module,'imunisasi','edit'")
         ->middlewareFor('destroy', "can:access-module,'imunisasi','delete'");
+
+    Route::resource('vitamin', PemberianVitaminController::class)
+        ->middlewareFor(['index', 'show'], "can:access-vitamin,'view'")
+        ->middlewareFor(['create', 'store'], "can:access-vitamin,'create'")
+        ->middlewareFor(['edit', 'update'], "can:access-vitamin,'edit'")
+        ->middlewareFor('destroy', "can:access-vitamin,'delete'");
 
     Route::get('balita/{balita}/jadwal-imunisasi', [JadwalImunisasiController::class, 'show'])
         ->name('balita.jadwal-imunisasi');

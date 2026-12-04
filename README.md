@@ -83,6 +83,7 @@ Untuk detail perhitungan z-score, lihat [docs/ZSCORE.md](docs/ZSCORE.md).
 Untuk detail penentuan status gizi otomatis, lihat [docs/STATUS_GIZI.md](docs/STATUS_GIZI.md).  
 Untuk detail grafik pertumbuhan balita (Chart.js), lihat [docs/GRAFIK.md](docs/GRAFIK.md).
 Untuk detail jadwal imunisasi rutin, lihat [docs/IMUNISASI.md](docs/IMUNISASI.md).
+Untuk detail pemberian vitamin dan suplemen, lihat [docs/VITAMIN.md](docs/VITAMIN.md).
 
 ## Alur Git
 

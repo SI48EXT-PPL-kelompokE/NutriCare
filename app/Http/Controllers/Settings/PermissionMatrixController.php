@@ -18,6 +18,7 @@ class PermissionMatrixController extends Controller
         'orang_tua' => 'Data Orang Tua',
         'kms' => 'KMS Digital',
         'imunisasi' => 'Imunisasi',
+        'vitamin' => 'Vitamin & Suplemen',
         'paket_pmt' => 'Paket PMT',
         'artikel' => 'Artikel Edukasi',
         'konseling' => 'Konseling Gizi',
