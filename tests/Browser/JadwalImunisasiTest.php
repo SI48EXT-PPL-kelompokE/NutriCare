@@ -16,8 +16,17 @@ class JadwalImunisasiTest extends DuskTestCase
 
     public function test_nakes_mencatat_imunisasi_dari_jadwal_balita(): void
     {
-        if (! file_exists(base_path('vendor/laravel/dusk/bin/chromedriver-win.exe'))) {
-            $this->markTestSkipped('ChromeDriver tidak tersedia. Jalankan: php artisan dusk:chrome-driver');
+        $chromePaths = [
+            'C:/Program Files/Google/Chrome/Application/chrome.exe',
+            'C:/Program Files (x86)/Google/Chrome/Application/chrome.exe',
+        ];
+        $chromeTersedia = collect($chromePaths)->contains(fn (string $path): bool => file_exists($path));
+        $duskSiap = @fsockopen('127.0.0.1', 9515, $errorNumber, $errorMessage, 0.2) !== false;
+
+        if (! file_exists(base_path('vendor/laravel/dusk/bin/chromedriver-win.exe'))
+            || ! $chromeTersedia
+            || ! $duskSiap) {
+            $this->markTestSkipped('Chrome atau ChromeDriver tidak tersedia untuk Laravel Dusk.');
         }
 
         $role = Role::create(['name_role' => 'Nakes / Bidan']);
@@ -91,15 +100,17 @@ class JadwalImunisasiTest extends DuskTestCase
             $this->markTestSkipped('ChromeDriver tidak tersedia. Jalankan: php artisan dusk:chrome-driver');
         }
 
-        $role = Role::create(['name_role' => 'Nakes / Bidan']);
-        $role->permissions()->create([
-            'name' => 'Imunisasi',
+        $role = Role::firstOrCreate(['name_role' => 'Nakes / Bidan']);
+        $role->permissions()->updateOrCreate([
             'module_name' => 'imunisasi',
+        ], [
+            'name' => 'Imunisasi',
             'can_view' => true,
         ]);
-        $role->permissions()->create([
-            'name' => 'Balita',
+        $role->permissions()->updateOrCreate([
             'module_name' => 'balita',
+        ], [
+            'name' => 'Balita',
             'can_view' => true,
         ]);
         $nakes = User::factory()->create([
