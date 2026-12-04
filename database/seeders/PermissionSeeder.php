@@ -30,7 +30,7 @@ class PermissionSeeder extends Seeder
             'balita' => ['Nakes / Bidan' => [1,1,1,0], 'Kader Posyandu' => [1,1,1,0]],
             'kms' => ['Nakes / Bidan' => [1,1,1,0], 'Kader Posyandu' => [1,1,1,0], 'Warga / Orang Tua' => [1,0,0,0]],
             'imunisasi' => ['Nakes / Bidan' => [1,1,1,0], 'Kader Posyandu' => [1,1,0,0]],
-            'vitamin' => ['Nakes / Bidan' => [1,1,1,0], 'Kader Posyandu' => [1,1,0,0]],
+            'vitamin' => ['Nakes / Bidan' => [1,1,1,1], 'Kader Posyandu' => [1,1,1,1]],
             'konseling' => ['Nakes / Bidan' => [1,0,1,0], 'Warga / Orang Tua' => [0,1,0,0]],
             'rujukan' => ['Nakes / Bidan' => [1,1,1,1]],
             

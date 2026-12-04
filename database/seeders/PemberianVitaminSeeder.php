@@ -3,42 +3,62 @@
 namespace Database\Seeders;
 
 use Illuminate\Database\Seeder;
-use App\Models\PemberianVitamin;
 use App\Models\Balita;
+use App\Models\PemberianVitamin;
 use App\Models\User;
-use Carbon\Carbon;
+use Carbon\CarbonImmutable;
 
 class PemberianVitaminSeeder extends Seeder
 {
     public function run(): void
     {
-        $faker = \Faker\Factory::create('id_ID');
-        
-        $petugasIds = User::whereHas('role', function($q) {
-            $q->whereIn('name_role', ['Nakes / Bidan', 'Kader Posyandu']);
-        })->pluck('id')->toArray();
+        $petugasIds = User::whereHas('role', function ($query) {
+            $query->whereIn('name_role', ['Nakes / Bidan', 'Kader Posyandu']);
+        })->pluck('id');
 
         $balitas = Balita::limit(30)->get(); // Hanya 30 balita untuk efisiensi
         $totalVitamin = 0;
+        $dosisVitaminA = collect(config('vitamin.jenis', []))
+            ->firstWhere('nama', 'Vitamin A')['contoh_dosis'] ?? [];
 
         foreach ($balitas as $balita) {
-            $umurBulan = Carbon::parse($balita->birth_date)->diffInMonths(now());
+            if ($petugasIds->isEmpty()) {
+                throw new \RuntimeException('Seeder vitamin membutuhkan setidaknya satu petugas Nakes atau Kader.');
+            }
 
-            // Vitamin A jika umur >= 6 bulan
-            if ($umurBulan >= 6 && rand(1, 100) <= 70) {
-                try {
-                    PemberianVitamin::create([
-                        'balita_id' => $balita->id,
-                        'user_id' => $faker->randomElement($petugasIds),
-                        'jenis_vit' => 'Vitamin A',
-                        'dosis' => $umurBulan < 12 ? 'Kapsul Biru (100.000 IU)' : 'Kapsul Merah (200.000 IU)',
-                        'date' => now()->subMonths(rand(1, 6)),
-                        'periode' => now()->subMonths(rand(1, 6))->format('Y-m'),
-                    ]);
-                    $totalVitamin++;
-                } catch (\Exception $e) {
-                    // Skip duplikat
+            if (CarbonImmutable::parse($balita->birth_date)->diffInMonths(now()) < 6 || rand(1, 100) > 70) {
+                continue;
+            }
+
+            $bulanKandidat = collect(range(1, 6))->shuffle();
+            foreach ($bulanKandidat as $mundurBulan) {
+                $tanggalAwal = CarbonImmutable::now()->subMonths($mundurBulan)->startOfMonth();
+                $tanggalMulai = $tanggalAwal->max($balita->birth_date->startOfDay());
+                $tanggalAkhir = $tanggalAwal->endOfMonth()->min(CarbonImmutable::today());
+
+                if ($tanggalMulai->gt($tanggalAkhir)) {
+                    continue;
                 }
+
+                $tanggal = $tanggalMulai->addDays(rand(0, $tanggalAkhir->diffInDays($tanggalMulai)));
+                $periode = PemberianVitamin::periodeDariTanggal($tanggal);
+                if (PemberianVitamin::query()
+                    ->where('balita_id', $balita->id)
+                    ->where('jenis_vit', 'Vitamin A')
+                    ->where('periode', $periode)
+                    ->exists()) {
+                    continue;
+                }
+
+                PemberianVitamin::create([
+                    'balita_id' => $balita->id,
+                    'user_id' => $petugasIds->random(),
+                    'jenis_vit' => 'Vitamin A',
+                    'dosis' => collect($dosisVitaminA)->random(),
+                    'date' => $tanggal,
+                ]);
+                $totalVitamin++;
+                break;
             }
         }
 
