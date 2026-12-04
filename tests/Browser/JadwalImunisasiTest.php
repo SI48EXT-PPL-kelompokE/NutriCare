@@ -84,4 +84,48 @@ class JadwalImunisasiTest extends DuskTestCase
                 ->assertSee('Sudah diberikan');
         });
     }
+
+    public function test_tautan_kartu_pdf_tersedia_dari_jadwal_detail_dan_daftar_balita(): void
+    {
+        if (! file_exists(base_path('vendor/laravel/dusk/bin/chromedriver-win.exe'))) {
+            $this->markTestSkipped('ChromeDriver tidak tersedia. Jalankan: php artisan dusk:chrome-driver');
+        }
+
+        $role = Role::create(['name_role' => 'Nakes / Bidan']);
+        $role->permissions()->create([
+            'name' => 'Imunisasi',
+            'module_name' => 'imunisasi',
+            'can_view' => true,
+        ]);
+        $role->permissions()->create([
+            'name' => 'Balita',
+            'module_name' => 'balita',
+            'can_view' => true,
+        ]);
+        $nakes = User::factory()->create([
+            'role_id' => $role->id,
+            'email' => 'kartu-imunisasi-dusk@example.test',
+            'username' => 'kartu-imunisasi-dusk',
+            'password' => bcrypt('password'),
+        ]);
+        $balita = Balita::factory()->create([
+            'name' => 'Balita Kartu PDF Dusk',
+            'birth_date' => now()->subMonths(4)->toDateString(),
+            'qr_code' => 'NC-DUSK123456',
+        ]);
+        $urlKartu = route('balita.kartu-imunisasi', $balita);
+
+        $this->browse(function (Browser $browser) use ($nakes, $balita, $urlKartu): void {
+            $browser->visit(route('login'))
+                ->type('#username', $nakes->username)
+                ->type('#password', 'password')
+                ->press('Masuk ke Sistem')
+                ->visit(route('balita.jadwal-imunisasi', $balita))
+                ->assertAttribute('#kartu-imunisasi-pdf', 'href', $urlKartu)
+                ->visit(route('kependudukan.balita.show', $balita))
+                ->assertAttribute('#kartu-imunisasi-pdf', 'href', $urlKartu)
+                ->visit(route('kependudukan.balita.index'))
+                ->assertAttribute("#kartu-imunisasi-pdf-{$balita->id}", 'href', $urlKartu);
+        });
+    }
 }
