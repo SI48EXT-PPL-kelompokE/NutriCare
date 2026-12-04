@@ -32,6 +32,18 @@
                 <span>Kembali</span>
             </a>
 
+            @can('lihatJadwal', $balita)
+            <a
+                href="{{ route('balita.kartu-imunisasi', $balita) }}"
+                id="kartu-imunisasi-pdf"
+                target="_blank"
+                rel="noopener"
+                class="inline-flex items-center gap-2 px-4 py-2 bg-teal-700 hover:bg-teal-800 text-white rounded-xl text-xs font-semibold transition-colors shadow-sm"
+            >
+                Kartu Imunisasi PDF
+            </a>
+            @endcan
+
             @can('access-module', ['balita', 'edit'])
             <button
                 type="button"

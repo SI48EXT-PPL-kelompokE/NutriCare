@@ -16,10 +16,12 @@ class JadwalImunisasiController extends Controller
 
         $balita->load('orangTua');
         $hasil = $service->susun($balita, CarbonImmutable::today());
+        $riwayatKosong = ! $balita->imunisasi()->exists();
 
         return view('imunisasi.jadwal', [
             'balita' => $balita,
             'jadwal' => $hasil,
+            'riwayatKosong' => $riwayatKosong,
             'kelompokJadwal' => collect($hasil['item'])->groupBy(
                 fn (array $item): string => $item['usia_bulan'] === 0
                     ? 'Saat lahir'

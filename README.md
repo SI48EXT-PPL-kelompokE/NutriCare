@@ -19,6 +19,7 @@ Stunting masih menjadi tantangan kesehatan di Indonesia. Prevalensi nasional tur
 - Data orang tua/ibu hamil dan balita (QR Code identitas)
 - KMS digital: kalkulasi z-score metode LMS (WHO), status gizi otomatis, grafik pertumbuhan
 - Riwayat imunisasi, vitamin, dan suplemen
+- Cetak kartu imunisasi balita satu anak dalam format PDF
 - Logistik PMT: master paket, stok gudang (FEFO), distribusi, berita acara
 - Jadwal Posyandu, presensi via scan QR, reservasi kunjungan
 - Surat rujukan digital dengan QR verifikasi
