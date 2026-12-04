@@ -56,6 +56,16 @@ Nilai global `toleransi_hari` di `config/imunisasi.php` saat ini `0`. Nilai ini 
 
 Dosis historis tanpa catatan yang cocok akan tetap ditampilkan terlambat sampai riwayatnya dicatat. Cocokkan dan catat riwayat dari Buku KIA, atau matikan `tandai_terlambat` pada dosis tertentu bila memang diperlukan. Penanda hanya alat bantu pemantauan; keputusan pemberian imunisasi tetap oleh tenaga kesehatan. Untuk KF-20, status dan label terlambat pada jadwal dapat dipakai sebagai titik sambung bagi kartu imunisasi, tanpa mengubah keputusan klinis.
 
+## Kartu imunisasi PDF
+
+Petugas yang berhak melihat jadwal dapat membuka kartu PDF untuk satu balita melalui halaman jadwal, detail balita, atau menu aksi pada daftar balita. Kartu memuat identitas dasar balita dan orang tua, QR dari kode balita tersimpan, riwayat imunisasi, status jadwal, ringkasan kelengkapan sesuai usia, waktu cetak WIB, dan nomor halaman. Riwayat ditampilkan dari catatan yang tersimpan; bila belum ada catatan, kartu meminta petugas memeriksa Buku KIA karena data kosong tidak membuktikan imunisasi belum diberikan.
+
+Tautan kartu membuka PDF pada browser; tambahkan `?unduh=1` untuk mengunduh. Respons bersifat privat dan tidak disimpan dalam cache. PDF menggunakan aset lokal/teks dan tidak memuat NIK orang tua. Kartu merupakan ringkasan alat bantu pemantauan, bukan pengganti Buku KIA; keputusan pemberian imunisasi tetap oleh tenaga kesehatan.
+
+Route kartu adalah `GET /balita/{balita}/kartu-imunisasi` dengan nama `balita.kartu-imunisasi`. Parameter `unduh=1` mengubah respons dari tampilan inline menjadi lampiran unduhan.
+
+Implementasi kartu dipisahkan menjadi `app/Services/KartuImunisasiPdfService.php` untuk penyusunan data, pemanggilan satu kali service jadwal, nama berkas, dan rendering PDF; tampilan disimpan di `resources/views/imunisasi/kartu-pdf.blade.php`. Isi kartu diubah pada view atau data pada service. PDF memakai kertas A4 potret, font DejaVu Sans, tabel berulang, dan tidak mengizinkan sumber jaringan eksternal. QR dibuat sebagai SVG berbasis `simple-qrcode`; bila gagal, hanya kode QR teks yang ditampilkan.
+
 ## Label lama dan penyelarasan
 
 Alias berikut dipetakan hanya karena dosisnya jelas:
