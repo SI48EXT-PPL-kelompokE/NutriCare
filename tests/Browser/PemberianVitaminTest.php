@@ -6,6 +6,7 @@ use App\Models\Balita;
 use App\Models\OrangTua;
 use App\Models\Role;
 use App\Models\User;
+use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Testing\DatabaseMigrations;
 use Laravel\Dusk\Browser;
 use Tests\DuskTestCase;
@@ -45,15 +46,20 @@ class PemberianVitaminTest extends DuskTestCase
             'password' => bcrypt('password'),
         ]);
         $orangTua = OrangTua::factory()->create(['name' => 'Orang Tua Dusk']);
+        $hariIni = CarbonImmutable::now();
+        $tanggalUji = $hariIni->startOfMonth();
+        $bulanDiizinkan = config('vitamin.aturan.Vitamin A.bulan_pemberian', []);
+        while (! in_array($tanggalUji->month, $bulanDiizinkan, true) || ! $tanggalUji->lt($hariIni->subDay())) {
+            $tanggalUji = $tanggalUji->subMonthNoOverflow()->startOfMonth();
+        }
         $balita = Balita::factory()->create([
             'orang_tua_id' => $orangTua->id,
             'name' => 'Balita Vitamin Dusk',
-            'birth_date' => now()->subMonths(12)->toDateString(),
+            'birth_date' => $tanggalUji->subMonthsNoOverflow(8)->toDateString(),
         ]);
 
-        $tanggalUji = now()->subDay();
         $tanggal = $tanggalUji->format('Y-m-d');
-        $periode = $tanggalUji->locale('id')->isoFormat('MMM YYYY');
+        $periode = ($tanggalUji->month === 8 ? 'Agu' : 'Feb').' '.$tanggalUji->year;
 
         $this->browse(function (Browser $browser) use ($nakes, $balita, $tanggal, $periode): void {
             $browser->loginAs($nakes)

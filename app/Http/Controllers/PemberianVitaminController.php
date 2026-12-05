@@ -7,14 +7,20 @@ use App\Http\Requests\UpdatePemberianVitaminRequest;
 use App\Http\Resources\BalitaResource;
 use App\Models\Balita;
 use App\Models\PemberianVitamin;
+use App\Services\AturanPemberianVitaminService;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Collection;
 use Illuminate\View\View;
 
 class PemberianVitaminController extends Controller
 {
+    public function __construct(private readonly AturanPemberianVitaminService $aturanVitaminService)
+    {
+    }
+
     public function index(Request $request): View
     {
         $query = PemberianVitamin::with(['balita.orangTua', 'petugas'])
@@ -56,13 +62,15 @@ class PemberianVitaminController extends Controller
 
     public function create(Request $request): View
     {
+        $balita = $this->daftarBalita();
+
         return view('vitamin.create', [
-            'balita' => $this->daftarBalita(),
+            'balita' => $balita,
             'balitaIdTerpilih' => $request->query('balita_id'),
             'tanggalDefault' => now()->format('Y-m-d'),
             'jenisVitamin' => config('vitamin.jenis', []),
             'vitamin' => null,
-        ]);
+        ] + $this->dataAturanForm($balita));
     }
 
     public function store(StorePemberianVitaminRequest $request): RedirectResponse
@@ -106,12 +114,13 @@ class PemberianVitaminController extends Controller
     public function edit(PemberianVitamin $vitamin): View
     {
         $vitamin->load('petugas');
+        $balita = $this->daftarBalita();
 
         return view('vitamin.edit', [
             'vitamin' => $vitamin,
-            'balita' => $this->daftarBalita(),
+            'balita' => $balita,
             'jenisVitamin' => config('vitamin.jenis', []),
-        ]);
+        ] + $this->dataAturanForm($balita));
     }
 
     public function update(
@@ -155,6 +164,23 @@ class PemberianVitaminController extends Controller
 
                 return $balita;
             });
+    }
+
+    private function dataAturanForm(Collection $balita): array
+    {
+        return [
+            'aturanVitamin' => config('vitamin.aturan', []),
+            'ringkasanAturan' => collect(config('vitamin.jenis', []))
+                ->mapWithKeys(fn (array $jenis): array => [
+                    $jenis['nama'] => $this->aturanVitaminService->ringkasanAturan($jenis['nama']),
+                ])
+                ->all(),
+            'tanggalLahirBalita' => $balita
+                ->mapWithKeys(fn (Balita $anak): array => [
+                    (string) $anak->id => $anak->birth_date->format('Y-m-d'),
+                ])
+                ->all(),
+        ];
     }
 
     private function duplikat(array $data): RedirectResponse
