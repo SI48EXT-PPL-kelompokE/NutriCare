@@ -76,6 +76,8 @@ class PemberianVitaminCrudTest extends TestCase
 
     public function test_store_menyimpan_petugas_periode_otomatis_dan_mengabaikan_periode_request(): void
     {
+        $this->balita->update(['birth_date' => '2025-08-01']);
+
         $this->actingAs($this->nakes)
             ->post(route('vitamin.store'), [
                 'balita_id' => $this->balita->id,
@@ -198,7 +200,7 @@ class PemberianVitaminCrudTest extends TestCase
         $this->post(route('vitamin.store'), [
             'balita_id' => $this->balita->id,
             'jenis_vit' => 'Vitamin A',
-            'date' => '2026-03-01',
+            'date' => '2025-08-01',
             'dosis' => '100.000 IU',
         ])->assertRedirect();
 
