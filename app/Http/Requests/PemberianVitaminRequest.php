@@ -3,6 +3,9 @@
 namespace App\Http\Requests;
 
 use App\Models\Balita;
+use App\Services\AturanPemberianVitaminService;
+use Carbon\CarbonImmutable;
+use Illuminate\Contracts\Validation\Validator;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -11,6 +14,37 @@ abstract class PemberianVitaminRequest extends FormRequest
     public function authorize(): bool
     {
         return true;
+    }
+
+    public function withValidator(Validator $validator): void
+    {
+        $validator->after(function (Validator $validator): void {
+            foreach (['balita_id', 'jenis_vit', 'date'] as $field) {
+                if ($validator->errors()->has($field)) {
+                    return;
+                }
+            }
+
+            $balita = Balita::find($this->input('balita_id'));
+            if ($balita === null) {
+                return;
+            }
+
+            $dosis = $this->input('dosis');
+            $aturanVitamin = app(AturanPemberianVitaminService::class);
+            $kesalahan = $aturanVitamin->periksa(
+                $this->string('jenis_vit')->toString(),
+                CarbonImmutable::parse($this->input('date'), config('app.timezone')),
+                $balita->birth_date,
+                is_string($dosis) ? $dosis : null
+            );
+
+            foreach ($kesalahan as $field => $pesan) {
+                if (! $validator->errors()->has($field)) {
+                    $validator->errors()->add($field, $pesan);
+                }
+            }
+        });
     }
 
     public function rules(): array
