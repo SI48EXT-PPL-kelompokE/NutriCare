@@ -41,6 +41,10 @@ class AppServiceProvider extends ServiceProvider
         Gate::define('access-module', fn (User $user, string $module, string $action): bool => $user->active_status
             && ($user->role?->permissions->firstWhere('module_name', $module)?->{'can_'.$action} ?? false));
 
+        Gate::define('access-vitamin', fn (User $user, string $action): bool => $user->active_status
+            && $user->role?->name_role !== Role::RESIDENT
+            && $user->can('access-module', ['vitamin', $action]));
+
         Gate::define('view-clinical-records', fn (User $user): bool => $user->role?->name_role !== Role::RESIDENT);
 
         Gate::define('view-balita-identity', function (User $user): bool {

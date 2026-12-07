@@ -19,6 +19,7 @@ Stunting masih menjadi tantangan kesehatan di Indonesia. Prevalensi nasional tur
 - Data orang tua/ibu hamil dan balita (QR Code identitas)
 - KMS digital: kalkulasi z-score metode LMS (WHO), status gizi otomatis, grafik pertumbuhan
 - Riwayat imunisasi, vitamin, dan suplemen
+- Cetak kartu imunisasi balita satu anak dalam format PDF
 - Logistik PMT: master paket, stok gudang (FEFO), distribusi, berita acara
 - Jadwal Posyandu, presensi via scan QR, reservasi kunjungan
 - Surat rujukan digital dengan QR verifikasi
@@ -82,6 +83,7 @@ Untuk detail perhitungan z-score, lihat [docs/ZSCORE.md](docs/ZSCORE.md).
 Untuk detail penentuan status gizi otomatis, lihat [docs/STATUS_GIZI.md](docs/STATUS_GIZI.md).  
 Untuk detail grafik pertumbuhan balita (Chart.js), lihat [docs/GRAFIK.md](docs/GRAFIK.md).
 Untuk detail jadwal imunisasi rutin, lihat [docs/IMUNISASI.md](docs/IMUNISASI.md).
+Untuk detail pemberian vitamin dan suplemen, lihat [docs/VITAMIN.md](docs/VITAMIN.md).
 
 ## Alur Git
 

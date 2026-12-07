@@ -8,8 +8,10 @@ use App\Http\Controllers\GrafikPertumbuhanController;
 use App\Http\Controllers\ImunisasiController;
 use App\Http\Controllers\JadwalImunisasiController;
 use App\Http\Controllers\NotificationController;
+use App\Http\Controllers\KartuImunisasiController;
 use App\Http\Controllers\OrangTuaViewController;
 use App\Http\Controllers\PaketPmtController;
+use App\Http\Controllers\PemberianVitaminController;
 use App\Http\Controllers\PengaduanController;
 use App\Http\Controllers\PengukuranKmsController;
 use App\Http\Controllers\SesiKonselingController;
@@ -149,8 +151,16 @@ Route::middleware('auth:web')->group(function () {
         ->middlewareFor(['edit', 'update'], "can:access-module,'imunisasi','edit'")
         ->middlewareFor('destroy', "can:access-module,'imunisasi','delete'");
 
+    Route::resource('vitamin', PemberianVitaminController::class)
+        ->middlewareFor(['index', 'show'], "can:access-vitamin,'view'")
+        ->middlewareFor(['create', 'store'], "can:access-vitamin,'create'")
+        ->middlewareFor(['edit', 'update'], "can:access-vitamin,'edit'")
+        ->middlewareFor('destroy', "can:access-vitamin,'delete'");
+
     Route::get('balita/{balita}/jadwal-imunisasi', [JadwalImunisasiController::class, 'show'])
         ->name('balita.jadwal-imunisasi');
+    Route::get('balita/{balita}/kartu-imunisasi', [KartuImunisasiController::class, 'show'])
+        ->name('balita.kartu-imunisasi');
 
     // KF-16: Grafik pertumbuhan balita (Chart.js)
     Route::get('kms-anak-saya', [GrafikPertumbuhanController::class, 'anakSaya'])->name('kms.anak-saya');

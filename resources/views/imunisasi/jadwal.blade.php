@@ -16,11 +16,29 @@
             <h1 class="text-2xl font-extrabold tracking-tight text-slate-900">Jadwal Imunisasi</h1>
             <p class="mt-1 text-sm text-slate-500">Pemantauan jadwal imunisasi rutin untuk {{ $balita->name }}.</p>
         </div>
-        <a href="{{ route('imunisasi.index', ['balita_id' => $balita->id]) }}"
-           class="inline-flex min-h-11 items-center justify-center rounded-lg border border-slate-300 bg-white px-4 text-sm font-semibold text-slate-700 hover:bg-slate-50">
-            Riwayat imunisasi
-        </a>
+        <div class="flex flex-wrap gap-2">
+            <a href="{{ route('balita.kartu-imunisasi', $balita) }}"
+               id="kartu-imunisasi-pdf"
+               target="_blank"
+               rel="noopener"
+               class="inline-flex min-h-11 items-center justify-center rounded-lg bg-teal-700 px-4 text-sm font-semibold text-white hover:bg-teal-800">
+                Cetak Kartu PDF
+            </a>
+            <a href="{{ route('balita.kartu-imunisasi', ['balita' => $balita, 'unduh' => 1]) }}"
+               class="inline-flex min-h-11 items-center justify-center rounded-lg border border-teal-700 bg-white px-4 text-sm font-semibold text-teal-800 hover:bg-teal-50">
+                Unduh kartu
+            </a>
+            <a href="{{ route('imunisasi.index', ['balita_id' => $balita->id]) }}"
+               class="inline-flex min-h-11 items-center justify-center rounded-lg border border-slate-300 bg-white px-4 text-sm font-semibold text-slate-700 hover:bg-slate-50">
+                Riwayat imunisasi
+            </a>
+        </div>
     </div>
+    @if($riwayatKosong)
+        <p class="mb-4 rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-950">
+            Riwayat masih kosong. Kartu akan memuat jadwal dengan keterangan "data belum lengkap".
+        </p>
+    @endif
 
     <section class="mb-6 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-6" aria-label="Identitas balita">
         <div class="flex items-start gap-4">

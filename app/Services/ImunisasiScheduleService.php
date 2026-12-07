@@ -182,6 +182,20 @@ class ImunisasiScheduleService
         return $this->susunDenganCatatan($balita, $catatan, $hariIni);
     }
 
+    public function susunDenganRiwayat(
+        Balita $balita,
+        Collection $catatan,
+        ?CarbonInterface $tanggal = null
+    ): array {
+        $timezone = config('app.timezone');
+        $hariIni = CarbonImmutable::parse(
+            ($tanggal ?? CarbonImmutable::now($timezone))->format('Y-m-d'),
+            $timezone
+        )->startOfDay();
+
+        return $this->susunDenganCatatan($balita, $catatan, $hariIni);
+    }
+
     public function untukBalita(Balita $balita, ?CarbonInterface $today = null): array
     {
         return $this->susun($balita, $today);
@@ -300,6 +314,7 @@ class ImunisasiScheduleService
                 'usia_bulan' => $aturan['usia_bulan'],
                 'urutan' => $aturan['urutan'],
                 'tanggal_mulai' => $tanggalMulai->format('Y-m-d'),
+                'tanggal_target' => $tanggalTarget->format('Y-m-d'),
                 'tanggal_tenggat' => $tanggalTenggat->format('Y-m-d'),
                 'status' => $hasilStatus['status'],
                 'terlambat' => $hasilStatus['terlambat'],
@@ -323,8 +338,10 @@ class ImunisasiScheduleService
         }
 
         $items = array_values($items);
+        $jumlahSudah = collect($items)->where('status', 'sudah')->count();
+        $jumlahSesuaiUsia = collect($items)->where('status', '!=', 'belum_waktunya')->count();
         $ringkasan = [
-            'selesai' => collect($items)->where('status', 'sudah')->count(),
+            'selesai' => $jumlahSudah,
             'waktunya' => collect($items)->where('status', 'waktunya')->count(),
             'belum_waktunya' => collect($items)->where('status', 'belum_waktunya')->count(),
             'belum_diberikan' => collect($items)->where('status', 'terlambat')->count(),
@@ -335,6 +352,10 @@ class ImunisasiScheduleService
                 ->values()
                 ->all(),
             'total' => count($items),
+            'total_sesuai_usia' => $jumlahSesuaiUsia,
+            'persen_kelengkapan' => $jumlahSesuaiUsia === 0
+                ? 0
+                : (int) round($jumlahSudah / $jumlahSesuaiUsia * 100),
         ];
         $berikutnya = collect($items)
             ->whereIn('status', ['waktunya', 'terlambat', 'belum_waktunya'])
