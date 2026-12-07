@@ -27,6 +27,9 @@ Route::post('logout', [SessionController::class, 'destroy'])->middleware('auth:w
 Route::get('dashboard', [DashboardController::class, 'index'])
     ->middleware(['auth:web', "can:access-module,'dashboard','view'"])
     ->name('dashboard');
+Route::get('dashboard/export/pdf', [DashboardController::class, 'exportPdf'])
+    ->middleware(['auth:web', "can:access-module,'laporan','create'"])
+    ->name('dashboard.export.pdf');
 
 Route::prefix('pengaturan')->name('settings.')->middleware(['auth:web', 'can:manage-settings'])->group(function () {
     Route::resource('akun', AccountController::class)->names('accounts')->parameters(['akun' => 'account'])
