@@ -52,6 +52,16 @@
                     </svg>
                     <span>Ekspor PDF</span>
                 </a>
+                <a
+                    href="{{ route('dashboard.export.excel', ['periode' => $selectedPeriod]) }}"
+                    id="btnExportDashboardExcel"
+                    class="inline-flex items-center gap-2 px-3.5 py-2.5 bg-white hover:bg-emerald-50 border border-emerald-600/40 text-emerald-800 text-xs font-bold rounded-xl shadow-2xs transition-colors"
+                >
+                    <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 17v-6m3 6V7m3 10v-4m4 8H5a2 2 0 01-2-2V5a2 2 0 012-2h14a2 2 0 012 2v14a2 2 0 01-2 2z"/>
+                    </svg>
+                    <span>Ekspor Excel</span>
+                </a>
             @endcan
         </div>
     </div>

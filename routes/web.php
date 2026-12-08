@@ -32,6 +32,9 @@ Route::get('dashboard', [DashboardController::class, 'index'])
 Route::get('dashboard/export/pdf', [DashboardController::class, 'exportPdf'])
     ->middleware(['auth:web', "can:access-module,'laporan','create'"])
     ->name('dashboard.export.pdf');
+Route::get('dashboard/export/excel', [DashboardController::class, 'exportExcel'])
+    ->middleware(['auth:web', "can:access-module,'laporan','create'"])
+    ->name('dashboard.export.excel');
 
 Route::prefix('pengaturan')->name('settings.')->middleware(['auth:web', 'can:manage-settings'])->group(function () {
     Route::resource('akun', AccountController::class)->names('accounts')->parameters(['akun' => 'account'])
