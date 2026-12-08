@@ -29,6 +29,14 @@ class DashboardTest extends TestCase
         ]);
     }
 
+    private function adminReportUser(): User
+    {
+        return $this->userWithPermissions(Role::ADMIN, [
+            'dashboard' => ['can_view'],
+            'laporan' => ['can_view', 'can_create'],
+        ]);
+    }
+
     private function residentUser(): User
     {
         $role = Role::firstOrCreate(['name_role' => Role::RESIDENT]);
@@ -277,5 +285,56 @@ class DashboardTest extends TestCase
         $response->assertSee($rujukan->nomor_surat);
         $response->assertSee('Pantau Rujukan');
         $response->assertSee(route('rujukan.show', $rujukan->id));
+    }
+
+    /**
+     * SCRUM-195 [KF-54]: Memastikan rute ekspor PDF dashboard terlindungi auth dan izin laporan.
+     */
+    public function test_dashboard_pdf_export_requires_authentication_and_laporan_permission(): void
+    {
+        $this->get(route('dashboard.export.pdf'))
+            ->assertRedirect(route('login'));
+
+        $this->actingAs($this->residentUser())
+            ->get(route('dashboard.export.pdf'))
+            ->assertForbidden();
+
+        $dashboardOnlyViewer = $this->userWithPermissions('Viewer Dashboard Tanpa Laporan', [
+            'dashboard' => ['can_view'],
+        ]);
+
+        $this->actingAs($dashboardOnlyViewer)
+            ->get(route('dashboard.export.pdf'))
+            ->assertForbidden();
+    }
+
+    /**
+     * SCRUM-195 [KF-54]: Memastikan admin berizin laporan dapat mengunduh laporan PDF sesuai periode.
+     */
+    public function test_admin_can_download_dashboard_pdf_for_selected_period(): void
+    {
+        $admin = $this->adminReportUser();
+        $targetMonth = now()->subMonths(2)->startOfMonth();
+        $targetPeriod = $targetMonth->format('Y-m');
+
+        $balita = Balita::factory()->create([
+            'name' => 'Balita Ekspor PDF',
+            'birth_date' => now()->subMonths(18),
+        ]);
+        PengukuranKms::factory()->create([
+            'balita_id' => $balita->id,
+            'user_id' => $admin->id,
+            'date' => $targetMonth->copy()->addDays(4),
+            'status_gizi' => StatusGizi::STUNTING->value,
+        ]);
+
+        $response = $this->actingAs($admin)
+            ->get(route('dashboard.export.pdf', ['periode' => $targetPeriod]));
+
+        $response->assertOk();
+        $response->assertHeader('content-type', 'application/pdf');
+        $disposition = (string) $response->headers->get('content-disposition');
+        $this->assertStringContainsString("laporan-monitoring-gizi-{$targetPeriod}.pdf", $disposition);
+        $this->assertStringStartsWith('%PDF-1.', $response->getContent());
     }
 }

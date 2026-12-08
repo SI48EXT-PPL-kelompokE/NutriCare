@@ -62,4 +62,36 @@ class DashboardManagementTest extends DuskTestCase
             }
         });
     }
+
+    /**
+     * SCRUM-195 [KF-54]: Memastikan tombol Ekspor PDF di Dashboard dan header sinkron dengan periode aktif.
+     */
+    public function test_admin_can_view_pdf_export_links_matching_selected_period(): void
+    {
+        $admin = $this->activeUserForRole('Admin / Kepala Puskesmas');
+
+        $this->browse(function (Browser $browser) use ($admin) {
+            $browser->loginAs($admin)
+                ->visit('/dashboard')
+                ->assertPresent('#btnExportDashboardPdf')
+                ->assertSeeIn('#btnExportDashboardPdf', 'Ekspor PDF')
+                ->click('#btnHeaderExport')
+                ->waitFor('#headerExportDropdown', 5)
+                ->assertVisible('#linkHeaderExportPdf')
+                ->assertSeeIn('#linkHeaderExportPdf', 'Laporan Dashboard (PDF)');
+
+            $secondOptionValue = $browser->script(
+                'return document.querySelectorAll("#periode option")[1]?.value ?? null;'
+            )[0];
+
+            if ($secondOptionValue) {
+                $browser->select('#periode', $secondOptionValue)
+                    ->waitUntil('window.location.search.includes("periode=")', 5)
+                    ->assertAttributeContains('#btnExportDashboardPdf', 'href', "periode={$secondOptionValue}")
+                    ->click('#btnHeaderExport')
+                    ->waitFor('#headerExportDropdown', 5)
+                    ->assertAttributeContains('#linkHeaderExportPdf', 'href', "periode={$secondOptionValue}");
+            }
+        });
+    }
 }
