@@ -210,6 +210,8 @@
                 <span>&gt;</span>
                 @if (request()->routeIs('pmt.stok.*'))
                     <span class="text-slate-700 font-semibold">Stok Gudang</span>
+                @elseif (request()->routeIs('pmt.distribusi.*'))
+                    <span class="text-slate-700 font-semibold">Riwayat Distribusi</span>
                 @else
                     <span class="text-slate-700 font-semibold">Master Paket</span>
                 @endif
@@ -222,18 +224,18 @@
                 </div>
 
                 <!-- Subnavigation Tabs (Sesuai Mockup) -->
-                <div class="flex items-center gap-2 border-b border-slate-200 text-xs font-semibold text-slate-500 pb-px">
-                    <!-- Tab Stok Gudang (PBI 9 - Sprint 2) -->
+                <div class="flex items-center gap-2 border-b border-slate-200 text-xs font-semibold text-slate-500 pb-px overflow-x-auto">
+                    <!-- Tab Stok Gudang (PBI 9) -->
                     @can('access-module', ['stok_gudang', 'view'])
                     <a href="{{ route('pmt.stok.index') }}"
-                       class="inline-flex items-center gap-2 px-4 py-2.5 rounded-t-xl transition-colors {{ request()->routeIs('pmt.stok.*') ? 'text-teal-700 font-bold border-b-2 border-teal-600 bg-white' : 'text-slate-500 hover:text-slate-800' }}">
+                       class="inline-flex items-center gap-2 px-4 py-2.5 rounded-t-xl whitespace-nowrap transition-colors {{ request()->routeIs('pmt.stok.*') ? 'text-teal-700 font-bold border-b-2 border-teal-600 bg-white' : 'text-slate-500 hover:text-slate-800' }}">
                         <svg class="w-4 h-4 {{ request()->routeIs('pmt.stok.*') ? 'text-teal-600' : 'text-slate-400' }}" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10"/>
                         </svg>
                         <span>{{ request()->routeIs('pmt.stok.*') ? 'Stok Gudang (Aktif)' : 'Stok Gudang' }}</span>
                     </a>
                     @else
-                    <span class="inline-flex items-center gap-2 px-4 py-2.5 rounded-t-xl text-slate-400">
+                    <span class="inline-flex items-center gap-2 px-4 py-2.5 rounded-t-xl text-slate-400 whitespace-nowrap">
                         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10"/>
                         </svg>
@@ -241,10 +243,10 @@
                     </span>
                     @endcan
 
-                    <!-- Tab Master Paket PMT (PBI 8 - Sprint 1) -->
+                    <!-- Tab Master Paket PMT (PBI 8) -->
                     @can('access-module', ['paket_pmt', 'view'])
                     <a href="{{ route('pmt.paket.index') }}" 
-                       class="inline-flex items-center gap-2 px-4 py-2.5 rounded-t-xl transition-colors {{ request()->routeIs('pmt.paket.*') ? 'text-teal-700 font-bold border-b-2 border-teal-600 bg-white' : 'text-slate-500 hover:text-slate-800' }}">
+                       class="inline-flex items-center gap-2 px-4 py-2.5 rounded-t-xl whitespace-nowrap transition-colors {{ request()->routeIs('pmt.paket.*') ? 'text-teal-700 font-bold border-b-2 border-teal-600 bg-white' : 'text-slate-500 hover:text-slate-800' }}">
                         <svg class="w-4 h-4 {{ request()->routeIs('pmt.paket.*') ? 'text-teal-600' : 'text-slate-400' }}" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"/>
                         </svg>
@@ -252,14 +254,24 @@
                     </a>
                     @endcan
 
-                <!-- Tab Riwayat Distribusi (Sprint 3) -->
-                <span class="inline-flex items-center gap-2 px-4 py-2.5 rounded-t-xl text-slate-400 cursor-not-allowed">
-                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-3 7h3m-3 4h3m-6-4h.01M9 16h.01"/>
-                    </svg>
-                    <span>Riwayat Distribusi</span>
-                </span>
-            </div>
+                    <!-- Tab Riwayat Distribusi (PBI 10) -->
+                    @can('access-module', ['distribusi_pmt', 'view'])
+                    <a href="{{ route('pmt.distribusi.index') }}"
+                       class="inline-flex items-center gap-2 px-4 py-2.5 rounded-t-xl whitespace-nowrap transition-colors {{ request()->routeIs('pmt.distribusi.*') ? 'text-teal-700 font-bold border-b-2 border-teal-600 bg-white' : 'text-slate-500 hover:text-slate-800' }}">
+                        <svg class="w-4 h-4 {{ request()->routeIs('pmt.distribusi.*') ? 'text-teal-600' : 'text-slate-400' }}" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-3 7h3m-3 4h3m-6-4h.01M9 16h.01"/>
+                        </svg>
+                        <span>{{ request()->routeIs('pmt.distribusi.*') ? 'Riwayat Distribusi (Aktif)' : 'Riwayat Distribusi' }}</span>
+                    </a>
+                    @else
+                    <span class="inline-flex items-center gap-2 px-4 py-2.5 rounded-t-xl text-slate-400 whitespace-nowrap">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-3 7h3m-3 4h3m-6-4h.01M9 16h.01"/>
+                        </svg>
+                        <span>Riwayat Distribusi</span>
+                    </span>
+                    @endcan
+                </div>
             @endif
 
             <!-- Flash Notifications -->

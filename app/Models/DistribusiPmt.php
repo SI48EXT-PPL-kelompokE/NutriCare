@@ -18,6 +18,8 @@ class DistribusiPmt extends Model
         'jumlah',
         'status',
         'handover_date',
+        'signature_data',
+        'catatan',
     ];
 
     protected function casts(): array
