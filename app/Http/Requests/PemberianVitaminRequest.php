@@ -3,7 +3,9 @@
 namespace App\Http\Requests;
 
 use App\Models\Balita;
+use App\Models\PemberianVitamin;
 use App\Services\AturanPemberianVitaminService;
+use App\Services\PemberianVitaminService;
 use Carbon\CarbonImmutable;
 use Illuminate\Contracts\Validation\Validator;
 use Illuminate\Foundation\Http\FormRequest;
@@ -43,6 +45,33 @@ abstract class PemberianVitaminRequest extends FormRequest
                 if (! $validator->errors()->has($field)) {
                     $validator->errors()->add($field, $pesan);
                 }
+            }
+
+            if ($kesalahan !== [] || $validator->errors()->any()) {
+                return;
+            }
+
+            $routeVitamin = $this->route('vitamin');
+            $ignoreId = $routeVitamin instanceof PemberianVitamin
+                ? (int) $routeVitamin->getKey()
+                : null;
+            $layananPemberianVitamin = app(PemberianVitaminService::class);
+            $duplikat = $layananPemberianVitamin->cariDuplikat(
+                (int) $balita->getKey(),
+                $this->string('jenis_vit')->toString(),
+                $this->input('date'),
+                $ignoreId
+            );
+
+            if ($duplikat !== null) {
+                $validator->errors()->add(
+                    'jenis_vit',
+                    $layananPemberianVitamin->pesanDuplikat($duplikat)
+                );
+                $this->session()->flash(
+                    'pemberianVitaminDuplikat',
+                    $layananPemberianVitamin->infoDuplikat($duplikat)
+                );
             }
         });
     }

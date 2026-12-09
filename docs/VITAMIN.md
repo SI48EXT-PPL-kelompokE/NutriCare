@@ -32,11 +32,15 @@ Usia dihitung sebagai bulan penuh pada tanggal pemberian, bukan usia hari ini. J
 
 Ubah daftar bulan dan batas usia melalui kunci `aturan` di `config/vitamin.php`. Kapsul pilihan cepat dan rentang usianya berada pada bagian konfigurasi yang sama dengan `contoh_dosis`, sehingga nilai pilihannya tidak diduplikasi. Tablet Fe dan Obat Cacing sengaja belum memiliki aturan terverifikasi; tambahkan aturan melalui config setelah dikonfirmasi bidan.
 
-Data lama tidak diubah otomatis. Membuka dan menyimpan ulang catatan Vitamin A yang melanggar aturan baru akan ditolak sampai nilainya diperbaiki. Jalankan `php artisan vitamin:audit-aturan` untuk laporan pelanggaran saat ini; perintah tersebut hanya membaca dan tidak memperbarui data.
+Data lama tidak diubah otomatis. Membuka dan menyimpan ulang catatan Vitamin A yang melanggar aturan baru akan ditolak sampai nilainya diperbaiki. Jalankan `php artisan vitamin:audit-aturan` untuk laporan interval, duplikasi, dan konsistensi periode saat ini; perintah tersebut hanya membaca dan tidak memperbarui data.
 
-## Duplikasi dan hak akses
+## Pencegahan duplikasi
 
-Tabel memiliki batas unik balita + jenis + periode. Saat benturan terjadi ketika menyimpan atau memperbarui, sistem menampilkan pesan ramah pada jenis tanpa menampilkan error server. Ini hanya jaring pengaman integritas database; pencegahan duplikasi sebagai aturan validasi lengkap berada di KF-23.
+Satu periode berarti satu bulan kalender (`YYYY-MM`), sama dengan nilai `periode` yang dihitung dari tanggal pemberian oleh `PemberianVitamin::periodeDariTanggal()`. Kunci duplikat adalah balita + jenis vitamin/suplemen + periode. Karena itu jenis yang secara medis boleh diberikan lebih dari sekali dalam sebulan tetap akan ditolak oleh aturan aplikasi ini; konfirmasikan cakupan tersebut kepada bidan. Jika granularitas periode perlu diubah, ubah satu sumber perhitungan periode di model beserta batas unik database melalui perubahan skema yang terencana.
+
+Saat store maupun update, validasi dasar dan interval KF-22 dijalankan lebih dahulu. Jika field balita, jenis, tanggal, atau aturan interval tidak valid, pemeriksaan duplikasi tidak dijalankan. Setelah itu sistem mencari satu catatan yang cocok melalui indeks unik dan hanya memuat data petugas untuk catatan yang ditemukan. Untuk data lama yang nilai `periode`-nya tidak konsisten, rentang tanggal bulan yang sama turut diperiksa agar duplikat tidak lolos. Pesan pada field jenis menyebut jenis, periode, tanggal, dan petugas yang telah mencatatnya. Input pengguna dipertahankan dan form menampilkan kartu **Catatan yang sudah ada**, termasuk dosis serta tautan untuk melihat atau mengubah catatan tersebut. Pada update, catatan yang sedang diubah dikecualikan dari pemeriksaan.
+
+Service penyimpanan juga menangani benturan indeks unik yang terjadi akibat permintaan serentak. Kesalahan database tersebut diterjemahkan menjadi pesan validasi yang sama dan kartu catatan bentrok, bukan error server. Command `php artisan vitamin:audit-aturan` melaporkan aturan interval, duplikat menurut bulan dari kolom tanggal, dan nilai periode yang tidak konsisten dengan tanggal. Command hanya membaca data dan menampilkan paling banyak 10 contoh untuk setiap kategori; tidak ada perbaikan otomatis.
 
 Nakes/Bidan dan Kader Posyandu mengikuti permission modul `vitamin`. Admin hanya dapat mengakses tindakan yang diberikan melalui matriks hak akses. Warga/Orang Tua tidak memperoleh akses modul ini.
 

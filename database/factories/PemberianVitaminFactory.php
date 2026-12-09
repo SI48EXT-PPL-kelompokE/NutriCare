@@ -59,7 +59,10 @@ class PemberianVitaminFactory extends Factory
                     if (isset(self::$reserved[$kunci]) || PemberianVitamin::query()
                         ->where('balita_id', $balita->getKey())
                         ->where('jenis_vit', $jenis['nama'])
-                        ->where('periode', $periode)
+                        ->whereBetween('date', [
+                            $awalBulan->startOfMonth()->toDateString(),
+                            $awalBulan->endOfMonth()->toDateString(),
+                        ])
                         ->exists()) {
                         continue;
                     }

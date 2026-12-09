@@ -44,11 +44,13 @@ class PemberianVitaminSeeder extends Seeder
                     continue;
                 }
 
-                $periode = $awalBulan->format('Y-m');
                 if (PemberianVitamin::query()
                     ->where('balita_id', $balita->id)
                     ->where('jenis_vit', 'Vitamin A')
-                    ->where('periode', $periode)
+                    ->whereBetween('date', [
+                        $awalBulan->startOfMonth()->toDateString(),
+                        $awalBulan->endOfMonth()->toDateString(),
+                    ])
                     ->exists()) {
                     continue;
                 }

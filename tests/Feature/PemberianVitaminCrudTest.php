@@ -170,7 +170,9 @@ class PemberianVitaminCrudTest extends TestCase
                 'dosis' => '200.000 IU',
             ])
             ->assertRedirect(route('vitamin.create'))
-            ->assertSessionHasErrors(['jenis_vit' => 'Balita ini sudah memiliki catatan Vitamin A pada Februari 2026.']);
+            ->assertSessionHasErrors([
+                'jenis_vit' => "Balita ini sudah memiliki catatan Vitamin A pada Feb 2026 (tanggal 2 Feb 2026, dicatat oleh {$this->nakes->name}). Satu jenis hanya dapat dicatat satu kali dalam satu periode.",
+            ]);
 
         $otherMonth = $this->record(['date' => '2026-03-02', 'periode' => '2026-03']);
         $this->from(route('vitamin.edit', $otherMonth))
