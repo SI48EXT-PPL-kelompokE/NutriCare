@@ -6,6 +6,7 @@ use App\Models\PemberianVitamin;
 use App\Services\AturanPemberianVitaminService;
 use Carbon\CarbonImmutable;
 use Illuminate\Console\Command;
+use Illuminate\Support\Facades\DB;
 
 class AuditAturanPemberianVitamin extends Command
 {
@@ -56,6 +57,9 @@ class AuditAturanPemberianVitamin extends Command
                 }
             });
 
+        $duplikatBerdasarkanTanggal = $this->duplikatBerdasarkanTanggal();
+        $periodeTidakKonsisten = $this->periodeTidakKonsisten();
+
         $this->info('Audit aturan vitamin (laporan saja; data tidak diubah).');
         $this->line("Jumlah catatan: {$jumlahCatatan}");
         $this->line("Pelanggaran bulan: {$jumlahPelanggaran['bulan']}");
@@ -71,6 +75,75 @@ class AuditAturanPemberianVitamin extends Command
             }
         }
 
+        $this->line("Grup duplikat berdasarkan bulan tanggal: {$duplikatBerdasarkanTanggal['jumlah']}");
+        $this->line('Contoh grup duplikat berdasarkan bulan tanggal (maksimal 10):');
+        if ($duplikatBerdasarkanTanggal['contoh']->isEmpty()) {
+            $this->line('Tidak ada duplikat berdasarkan bulan tanggal.');
+        } else {
+            foreach ($duplikatBerdasarkanTanggal['contoh'] as $duplikat) {
+                $this->line(sprintf(
+                    'Balita %d | %s | %s | %d catatan',
+                    $duplikat->balita_id,
+                    $duplikat->jenis_vit,
+                    $duplikat->bulan_tanggal,
+                    $duplikat->jumlah
+                ));
+            }
+        }
+
+        $this->line("Periode tidak konsisten dengan tanggal: {$periodeTidakKonsisten['jumlah']}");
+        $this->line('Contoh periode tidak konsisten (maksimal 10):');
+        if ($periodeTidakKonsisten['contoh']->isEmpty()) {
+            $this->line('Tidak ada periode tidak konsisten.');
+        } else {
+            foreach ($periodeTidakKonsisten['contoh'] as $catatan) {
+                $this->line(sprintf(
+                    'ID %d | Balita %d | %s | tanggal %s | periode %s',
+                    $catatan->id,
+                    $catatan->balita_id,
+                    $catatan->jenis_vit,
+                    $catatan->date,
+                    $catatan->periode
+                ));
+            }
+        }
+
         return self::SUCCESS;
+    }
+
+    private function duplikatBerdasarkanTanggal(): array
+    {
+        $bulanTanggal = "DATE_FORMAT(`date`, '%Y-%m')";
+        $query = DB::table('pemberian_vitamin')
+            ->select('balita_id', 'jenis_vit')
+            ->selectRaw("{$bulanTanggal} AS bulan_tanggal, COUNT(*) AS jumlah")
+            ->groupBy('balita_id', 'jenis_vit', DB::raw($bulanTanggal))
+            ->havingRaw('COUNT(*) > 1')
+            ->orderBy('balita_id')
+            ->orderBy('jenis_vit')
+            ->orderBy('bulan_tanggal');
+
+        return [
+            'jumlah' => DB::query()->fromSub(clone $query, 'duplikat')->count(),
+            'contoh' => $query->limit(10)->get(),
+        ];
+    }
+
+    private function periodeTidakKonsisten(): array
+    {
+        $query = DB::table('pemberian_vitamin')
+            ->where(function ($builder): void {
+                $builder->whereNull('periode')
+                    ->orWhereRaw("periode <> DATE_FORMAT(`date`, '%Y-%m')");
+            });
+
+        return [
+            'jumlah' => (clone $query)->count(),
+            'contoh' => $query
+                ->select('id', 'balita_id', 'jenis_vit', 'date', 'periode')
+                ->orderBy('id')
+                ->limit(10)
+                ->get(),
+        ];
     }
 }

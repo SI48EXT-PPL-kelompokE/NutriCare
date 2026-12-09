@@ -82,6 +82,7 @@
             @endforeach
         </x-form.select>
         <x-form.error name="jenis_vit" />
+        <p class="mt-1 text-xs text-slate-500">Satu jenis hanya dapat dicatat satu kali per bulan untuk satu balita.</p>
         <p x-show="jenis" x-cloak aria-live="polite" class="mt-1 text-xs text-slate-600" x-text="ringkasanAktif()"></p>
     </x-form.group>
 
