@@ -34,8 +34,8 @@ class PermissionSeeder extends Seeder
             'konseling' => ['Nakes / Bidan' => [1,0,1,0], 'Warga / Orang Tua' => [0,1,0,0]],
             'rujukan' => ['Nakes / Bidan' => [1,1,1,1]],
             
-            // Kader Posyandu
-            'distribusi_pmt' => ['Kader Posyandu' => [1,1,1,0]],
+            // Kader Posyandu & Admin Logistik PMT
+            'distribusi_pmt' => ['Admin / Kepala Puskesmas' => [1,1,1,1], 'Kader Posyandu' => [1,1,1,1]],
             'jadwal' => ['Kader Posyandu' => [1,1,1,0], 'Warga / Orang Tua' => [1,0,0,0]],
             'presensi' => ['Kader Posyandu' => [1,1,0,0]],
             

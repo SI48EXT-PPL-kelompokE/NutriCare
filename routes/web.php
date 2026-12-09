@@ -3,6 +3,7 @@
 use App\Http\Controllers\ArtikelController;
 use App\Http\Controllers\Auth\SessionController;
 use App\Http\Controllers\BalitaViewController;
+use App\Http\Controllers\DistribusiPmtController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\GrafikPertumbuhanController;
 use App\Http\Controllers\ImunisasiController;
@@ -106,7 +107,7 @@ Route::middleware('auth:web')->group(function () {
         ->middleware('can:access-konseling-portal')->name('konseling.show');
 });
 
-// Modul Logistik PMT - PBI 8 (Master Paket PMT) & PBI 9 (CRUD Stok Gudang)
+// Modul Logistik PMT - PBI 8 (Master Paket PMT), PBI 9 (Stok Gudang), & PBI 10 (Distribusi PMT)
 Route::prefix('pmt')->name('pmt.')->middleware('auth:web')->group(function () {
     Route::post('paket/calculate-preview', [PaketPmtController::class, 'calculatePreview'])
         ->middleware("can:access-module,'paket_pmt','view'")->name('paket.calculate-preview');
@@ -131,6 +132,22 @@ Route::prefix('pmt')->name('pmt.')->middleware('auth:web')->group(function () {
         ->middlewareFor('store', "can:access-module,'stok_gudang','create'")
         ->middlewareFor('update', "can:access-module,'stok_gudang','edit'")
         ->middlewareFor('destroy', "can:access-module,'stok_gudang','delete'");
+
+    // PBI 10: Distribusi / Penyaluran PMT (KF-32, KF-33, KF-34)
+    Route::get('distribusi/scan-balita', [DistribusiPmtController::class, 'scanBalita'])
+        ->middleware("can:access-module,'distribusi_pmt','view'")->name('distribusi.scan-balita');
+    Route::post('distribusi/preview-stock', [DistribusiPmtController::class, 'previewStock'])
+        ->middleware("can:access-module,'distribusi_pmt','view'")->name('distribusi.preview-stock');
+    Route::get('distribusi/{distribusi}/bast-pdf', [DistribusiPmtController::class, 'bastPdf'])
+        ->middleware("can:access-module,'distribusi_pmt','view'")->name('distribusi.bast-pdf');
+    Route::patch('distribusi/{distribusi}/signature', [DistribusiPmtController::class, 'saveSignature'])
+        ->middleware("can:access-module,'distribusi_pmt','edit'")->name('distribusi.signature');
+    Route::resource('distribusi', DistribusiPmtController::class)->except(['create', 'edit'])
+        ->parameters(['distribusi' => 'distribusi'])
+        ->middlewareFor(['index', 'show'], "can:access-module,'distribusi_pmt','view'")
+        ->middlewareFor('store', "can:access-module,'distribusi_pmt','create'")
+        ->middlewareFor('update', "can:access-module,'distribusi_pmt','edit'")
+        ->middlewareFor('destroy', "can:access-module,'distribusi_pmt','delete'");
 });
 
 Route::middleware('auth:web')->group(function () {
