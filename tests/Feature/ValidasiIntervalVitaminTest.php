@@ -180,7 +180,7 @@ class ValidasiIntervalVitaminTest extends TestCase
         $this->assertDatabaseCount('pemberian_vitamin', 0);
     }
 
-    public function test_duplikat_setelah_lolos_interval_tetap_ditangani_jaring_pengaman_kf21(): void
+    public function test_duplikat_setelah_lolos_interval_ditolak_sebelum_menyentuh_database(): void
     {
         $this->buatCatatan($this->balita, [
             'date' => '2026-02-01',
@@ -194,7 +194,9 @@ class ValidasiIntervalVitaminTest extends TestCase
                 'dosis' => '1 kapsul',
             ]))
             ->assertRedirect(route('vitamin.create'))
-            ->assertSessionHasErrors('jenis_vit');
+            ->assertSessionHasErrors([
+                'jenis_vit' => "Balita ini sudah memiliki catatan Vitamin A pada Feb 2026 (tanggal 1 Feb 2026, dicatat oleh {$this->nakes->name}). Satu jenis hanya dapat dicatat satu kali dalam satu periode.",
+            ]);
         $this->assertDatabaseCount('pemberian_vitamin', 1);
     }
 
