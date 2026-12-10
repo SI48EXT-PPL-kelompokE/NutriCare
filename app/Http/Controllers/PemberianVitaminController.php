@@ -2,14 +2,14 @@
 
 namespace App\Http\Controllers;
 
+use App\Exceptions\DuplikatPemberianException;
 use App\Http\Requests\StorePemberianVitaminRequest;
 use App\Http\Requests\UpdatePemberianVitaminRequest;
 use App\Http\Resources\BalitaResource;
 use App\Models\Balita;
 use App\Models\PemberianVitamin;
 use App\Services\AturanPemberianVitaminService;
-use Carbon\CarbonImmutable;
-use Illuminate\Database\UniqueConstraintViolationException;
+use App\Services\PemberianVitaminService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
@@ -17,8 +17,10 @@ use Illuminate\View\View;
 
 class PemberianVitaminController extends Controller
 {
-    public function __construct(private readonly AturanPemberianVitaminService $aturanVitaminService)
-    {
+    public function __construct(
+        private readonly AturanPemberianVitaminService $aturanVitaminService,
+        private readonly PemberianVitaminService $pemberianVitaminService
+    ) {
     }
 
     public function index(Request $request): View
@@ -78,15 +80,13 @@ class PemberianVitaminController extends Controller
         $data = $request->validated();
 
         try {
-            $pemberian = PemberianVitamin::create([
-                'balita_id' => $data['balita_id'],
-                'user_id' => $request->user()->id,
-                'jenis_vit' => $data['jenis_vit'],
-                'dosis' => $data['dosis'],
-                'date' => $data['date'],
-            ]);
-        } catch (UniqueConstraintViolationException) {
-            return $this->duplikat($data);
+            $pemberian = $this->pemberianVitaminService->simpan(
+                $data,
+                (int) $request->user()->id,
+                duplikatSudahDiperiksa: true
+            );
+        } catch (DuplikatPemberianException $exception) {
+            return $this->duplikat($exception);
         }
 
         return redirect()
@@ -130,14 +130,13 @@ class PemberianVitaminController extends Controller
         $data = $request->validated();
 
         try {
-            $vitamin->update([
-                'balita_id' => $data['balita_id'],
-                'jenis_vit' => $data['jenis_vit'],
-                'dosis' => $data['dosis'],
-                'date' => $data['date'],
-            ]);
-        } catch (UniqueConstraintViolationException) {
-            return $this->duplikat($data);
+            $this->pemberianVitaminService->perbarui(
+                $vitamin,
+                $data,
+                duplikatSudahDiperiksa: true
+            );
+        } catch (DuplikatPemberianException $exception) {
+            return $this->duplikat($exception);
         }
 
         return redirect()
@@ -180,18 +179,18 @@ class PemberianVitaminController extends Controller
                     (string) $anak->id => $anak->birth_date->format('Y-m-d'),
                 ])
                 ->all(),
+            'pemberianVitaminDuplikat' => session('pemberianVitaminDuplikat'),
         ];
     }
 
-    private function duplikat(array $data): RedirectResponse
+    private function duplikat(DuplikatPemberianException $exception): RedirectResponse
     {
-        $labelPeriode = CarbonImmutable::parse($data['date'])
-            ->locale('id')
-            ->isoFormat('MMMM YYYY');
-        $pesan = "Balita ini sudah memiliki catatan {$data['jenis_vit']} pada {$labelPeriode}.";
-
         return back()
             ->withInput()
-            ->withErrors(['jenis_vit' => $pesan]);
+            ->withErrors(['jenis_vit' => $exception->getMessage()])
+            ->with(
+                'pemberianVitaminDuplikat',
+                $this->pemberianVitaminService->infoDuplikat($exception->catatanBentrok)
+            );
     }
 }
