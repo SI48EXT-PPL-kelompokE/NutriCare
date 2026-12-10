@@ -58,16 +58,55 @@
 
             <!-- Top Right Action Controls -->
             <div class="ml-auto flex items-center gap-4">
+                @can('access-module', ['laporan', 'create'])
                 <!-- Ekspor Dropdown Button -->
-                <button type="button" class="hidden sm:inline-flex items-center gap-2 px-3.5 py-2 bg-slate-50 hover:bg-slate-100 border border-slate-200 text-slate-700 text-xs font-bold rounded-xl transition-all">
-                    <svg class="w-4 h-4 text-slate-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/>
-                    </svg>
-                    <span>Ekspor</span>
-                    <svg class="w-3.5 h-3.5 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/>
-                    </svg>
-                </button>
+                <div class="relative hidden sm:block" x-data="{ exportOpen: false }" @click.outside="exportOpen = false">
+                    <button
+                        type="button"
+                        id="btnHeaderExport"
+                        @click="exportOpen = !exportOpen"
+                        :aria-expanded="exportOpen.toString()"
+                        class="inline-flex items-center gap-2 px-3.5 py-2 bg-slate-50 hover:bg-slate-100 border border-slate-200 text-slate-700 text-xs font-bold rounded-xl transition-all"
+                    >
+                        <svg class="w-4 h-4 text-slate-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/>
+                        </svg>
+                        <span>Ekspor</span>
+                        <svg class="w-3.5 h-3.5 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/>
+                        </svg>
+                    </button>
+
+                    <div
+                        x-show="exportOpen"
+                        x-cloak
+                        x-transition.opacity.duration.150ms
+                        id="headerExportDropdown"
+                        class="absolute right-0 mt-2 w-56 bg-white border border-slate-200 rounded-2xl shadow-xl overflow-hidden z-40 py-1.5"
+                    >
+                        <a
+                            href="{{ route('dashboard.export.pdf', request()->routeIs('dashboard') && request()->filled('periode') ? ['periode' => request()->query('periode')] : []) }}"
+                            id="linkHeaderExportPdf"
+                            class="flex items-center gap-2.5 px-4 py-2.5 text-xs font-semibold text-slate-700 hover:bg-teal-50 hover:text-teal-800 transition-colors"
+                        >
+                            <svg class="w-4 h-4 text-rose-600 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
+                            </svg>
+                            <span>Laporan Dashboard (PDF)</span>
+                        </a>
+                        <a
+                            href="{{ route('dashboard.export.excel', request()->routeIs('dashboard') && request()->filled('periode') ? ['periode' => request()->query('periode')] : []) }}"
+                            id="linkHeaderExportExcel"
+                            class="flex items-center gap-2.5 px-4 py-2.5 text-xs font-semibold text-slate-700 hover:bg-emerald-50 hover:text-emerald-800 transition-colors border-t border-slate-100"
+                        >
+                            <svg class="w-4 h-4 text-emerald-600 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 17v-6m3 6V7m3 10v-4m4 8H5a2 2 0 01-2-2V5a2 2 0 012-2h14a2 2 0 012 2v14a2 2 0 01-2 2z"/>
+                            </svg>
+                            <span>Laporan Dashboard (Excel)</span>
+                        </a>
+                    </div>
+                </div>
+                @endcan
 
                 <!-- Notification Bell -->
                 @auth
