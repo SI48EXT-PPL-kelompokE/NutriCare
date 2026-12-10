@@ -337,4 +337,54 @@ class DashboardTest extends TestCase
         $this->assertStringContainsString("laporan-monitoring-gizi-{$targetPeriod}.pdf", $disposition);
         $this->assertStringStartsWith('%PDF-1.', $response->getContent());
     }
+
+    /**
+     * SCRUM-198 [KF-55]: Memastikan rute ekspor Excel dashboard terlindungi auth dan izin laporan.
+     */
+    public function test_dashboard_excel_export_requires_authentication_and_laporan_permission(): void
+    {
+        $this->get(route('dashboard.export.excel'))
+            ->assertRedirect(route('login'));
+
+        $this->actingAs($this->residentUser())
+            ->get(route('dashboard.export.excel'))
+            ->assertForbidden();
+
+        $dashboardOnlyViewer = $this->userWithPermissions('Viewer Dashboard Tanpa Laporan', [
+            'dashboard' => ['can_view'],
+        ]);
+
+        $this->actingAs($dashboardOnlyViewer)
+            ->get(route('dashboard.export.excel'))
+            ->assertForbidden();
+    }
+
+    /**
+     * SCRUM-198 [KF-55]: Memastikan admin berizin laporan dapat mengunduh laporan Excel multi-sheet sesuai periode.
+     */
+    public function test_admin_can_download_dashboard_excel_for_selected_period(): void
+    {
+        $admin = $this->adminReportUser();
+        $targetMonth = now()->subMonths(2)->startOfMonth();
+        $targetPeriod = $targetMonth->format('Y-m');
+
+        $balita = Balita::factory()->create([
+            'name' => 'Balita Ekspor Excel',
+            'birth_date' => now()->subMonths(18),
+        ]);
+        PengukuranKms::factory()->create([
+            'balita_id' => $balita->id,
+            'user_id' => $admin->id,
+            'date' => $targetMonth->copy()->addDays(4),
+            'status_gizi' => StatusGizi::STUNTING->value,
+        ]);
+
+        $response = $this->actingAs($admin)
+            ->get(route('dashboard.export.excel', ['periode' => $targetPeriod]));
+
+        $response->assertOk();
+        $response->assertHeader('content-type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+        $disposition = (string) $response->headers->get('content-disposition');
+        $this->assertStringContainsString("laporan-monitoring-gizi-{$targetPeriod}.xlsx", $disposition);
+    }
 }
