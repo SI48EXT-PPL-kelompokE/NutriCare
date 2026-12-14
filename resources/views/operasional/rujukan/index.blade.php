@@ -146,7 +146,7 @@
                                 </td>
                                 <td class="py-3 px-3">
                                     <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-rose-100 text-rose-800 border border-rose-200">
-                                        {{ $lastKms?->status_gizi ?? 'Indikasi Gizi Buruk' }}
+                                        {{ $lastKms?->status_gizi?->label() ?? $lastKms?->getRawOriginal('status_gizi') ?? 'BB/U rendah · status gizi belum tercatat' }}
                                     </span>
                                 </td>
                                 <td class="py-3 px-3 text-right">

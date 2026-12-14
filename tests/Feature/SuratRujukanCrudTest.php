@@ -98,6 +98,20 @@ class SuratRujukanCrudTest extends TestCase
         $response->assertForbidden();
     }
 
+    public function test_kms_recommendation_shows_low_bbu_when_nutrition_status_is_missing(): void
+    {
+        PengukuranKms::where('balita_id', $this->balita->id)->update([
+            'status_gizi' => null,
+            'z_score_bbu' => -3.4,
+        ]);
+
+        $this->actingAs($this->nakes)->get(route('rujukan.index'))
+            ->assertOk()
+            ->assertSee(route('rujukan.create', ['balita_id' => $this->balita->id]))
+            ->assertSee('BB/U rendah · status gizi belum tercatat')
+            ->assertDontSee('Indikasi Gizi Buruk');
+    }
+
     public function test_nakes_can_view_create_page(): void
     {
         $response = $this->actingAs($this->nakes)->get(route('rujukan.create'));
