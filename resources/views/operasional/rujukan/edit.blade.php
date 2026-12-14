@@ -3,106 +3,102 @@
 @section('title', 'Perbarui Surat Rujukan - ' . $rujukan->nomor_surat)
 
 @section('content')
-<div class="max-w-4xl mx-auto space-y-6">
-    <!-- Breadcrumbs -->
-    <div class="flex items-center gap-2 text-xs font-medium text-slate-400">
-        <a href="{{ route('jadwal.index') }}" class="hover:text-slate-600">Jadwal & Rujukan</a>
-        <span>/</span>
-        <a href="{{ route('rujukan.index') }}" class="hover:text-slate-600">Surat Rujukan</a>
-        <span>/</span>
-        <span class="text-slate-700 font-semibold">Edit Surat</span>
-    </div>
+<div class="mx-auto w-full min-w-0 max-w-4xl space-y-5">
+    <nav aria-label="Navigasi surat rujukan" class="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs font-medium text-slate-600">
+        <a href="{{ route('jadwal.index') }}" class="hover:text-teal-700 hover:underline">Jadwal & Rujukan</a>
+        <span aria-hidden="true">/</span>
+        <a href="{{ route('rujukan.index') }}" class="hover:text-teal-700 hover:underline">Surat Rujukan</a>
+        <span aria-hidden="true">/</span>
+        <span aria-current="page" class="font-semibold text-slate-900">Edit Surat</span>
+    </nav>
 
-    <!-- Header Section -->
-    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white p-6 rounded-2xl border border-slate-200 shadow-xs">
-        <div>
-            <div class="flex items-center gap-2">
-                <span class="font-mono text-xs font-bold px-2.5 py-1 rounded-lg bg-teal-50 text-teal-700 border border-teal-200">{{ $rujukan->nomor_surat }}</span>
-                <h1 class="text-xl font-extrabold text-[#0B1C30]">Perbarui Data Surat Rujukan</h1>
-            </div>
-            <p class="text-xs text-[#6D7A77] mt-1">Perbarui fasilitas tujuan, diagnosis atau status tindak lanjut pasien rujukan.</p>
+    <header class="flex flex-col gap-4 rounded-2xl border border-slate-200 bg-white p-4 shadow-xs sm:p-6 md:flex-row md:items-start md:justify-between">
+        <div class="min-w-0">
+            <span class="inline-block max-w-full rounded-md bg-teal-50 px-2.5 py-1 font-mono text-xs font-semibold break-all text-teal-800">{{ $rujukan->nomor_surat }}</span>
+            <h1 class="mt-2 text-xl font-bold tracking-tight text-slate-900 sm:text-2xl">Perbarui Surat Rujukan</h1>
+            <p class="mt-1 text-sm text-slate-600">Ubah fasilitas tujuan, alasan rujukan, atau status tindak lanjut.</p>
         </div>
-
-        <a href="{{ route('rujukan.show', $rujukan) }}" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl border border-slate-200 text-xs font-bold text-slate-700 hover:bg-slate-50 transition-colors">
+        <a href="{{ route('rujukan.show', $rujukan) }}" class="inline-flex min-h-10 shrink-0 items-center self-start rounded-lg border border-slate-300 px-3 text-sm font-semibold text-slate-700 transition-colors hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-600">
             Kembali ke Detail
         </a>
-    </div>
+    </header>
 
-    <!-- Readonly Information Card -->
-    <div class="bg-slate-50 border border-slate-200 rounded-2xl p-5 grid grid-cols-1 sm:grid-cols-3 gap-4 text-xs">
+    <section aria-labelledby="ringkasan-surat" class="rounded-2xl border border-slate-200 bg-white p-4 sm:p-6">
+        <h2 id="ringkasan-surat" class="text-sm font-semibold text-slate-900">Ringkasan surat</h2>
+        <dl class="mt-4 grid gap-2 sm:gap-3 md:grid-cols-3">
+            <div class="min-w-0 rounded-xl bg-slate-50 p-3">
+                <dt class="text-xs font-medium text-slate-600">Balita</dt>
+                <dd class="mt-1 text-sm font-semibold wrap-anywhere text-slate-900">{{ $rujukan->balita?->name ?? '-' }}</dd>
+                <dd class="mt-1 text-xs text-slate-600">JK: {{ $rujukan->balita?->jenis_kelamin ?? '-' }} · Lahir: {{ $rujukan->balita?->birth_date?->format('d M Y') ?? '-' }}</dd>
+            </div>
+            <div class="min-w-0 rounded-xl bg-slate-50 p-3">
+                <dt class="text-xs font-medium text-slate-600">Orang tua / wali</dt>
+                <dd class="mt-1 text-sm font-semibold wrap-anywhere text-slate-900">{{ $rujukan->balita?->orangTua?->name ?? '-' }}</dd>
+                <dd class="mt-1 text-xs wrap-anywhere text-slate-600">NIK: {{ $rujukan->balita?->orangTua?->nik ?? '-' }}</dd>
+            </div>
+            <div class="min-w-0 rounded-xl bg-slate-50 p-3">
+                <dt class="text-xs font-medium text-slate-600">Tenaga kesehatan penerbit</dt>
+                <dd class="mt-1 text-sm font-semibold wrap-anywhere text-slate-900">{{ $rujukan->nakes?->name ?? '-' }}</dd>
+                <dd class="mt-1 text-xs text-slate-600">{{ $rujukan->created_at->format('d M Y, H:i') }} WIB</dd>
+            </div>
+        </dl>
+    </section>
+
+    <form method="POST" action="{{ route('rujukan.update', $rujukan) }}" class="space-y-5 rounded-2xl border border-slate-200 bg-white p-4 shadow-xs sm:p-6">
+        @csrf
+        @method('PUT')
+
         <div>
-            <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Balita Pasien</span>
-            <p class="font-bold text-slate-800 text-sm mt-0.5">{{ $rujukan->balita?->name }}</p>
-            <p class="text-slate-500">JK: {{ $rujukan->balita?->jenis_kelamin }} | Lahir: {{ $rujukan->balita?->birth_date?->format('d M Y') }}</p>
+            <label for="faskes_tujuan" class="mb-2 block text-sm font-semibold text-slate-800">
+                Fasilitas Kesehatan Tujuan Rujukan <span class="text-rose-700">*</span>
+            </label>
+            <input type="text" name="faskes_tujuan" id="faskes_tujuan" value="{{ old('faskes_tujuan', $rujukan->faskes_tujuan) }}" required
+                @error('faskes_tujuan') aria-invalid="true" aria-describedby="faskes-tujuan-error" @enderror
+                class="w-full rounded-lg border bg-white px-3 py-2.5 text-sm text-slate-900 focus:border-teal-600 focus:ring-2 focus:ring-teal-100 focus:outline-none @error('faskes_tujuan') border-rose-500 @else border-slate-300 @enderror">
+            @error('faskes_tujuan')
+                <p id="faskes-tujuan-error" class="mt-1 text-xs text-rose-700">{{ $message }}</p>
+            @enderror
         </div>
+
         <div>
-            <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Orang Tua / Wali</span>
-            <p class="font-semibold text-slate-800 mt-0.5">{{ $rujukan->balita?->orangTua?->name ?? '-' }}</p>
-            <p class="text-slate-500">NIK: {{ $rujukan->balita?->orangTua?->nik ?? '-' }}</p>
+            <label for="alasan" class="mb-2 block text-sm font-semibold text-slate-800">
+                Alasan Rujukan / Diagnosis Medis <span class="text-rose-700">*</span>
+            </label>
+            <textarea name="alasan" id="alasan" rows="4" required
+                @error('alasan') aria-invalid="true" aria-describedby="alasan-error" @enderror
+                class="block w-full resize-y rounded-lg border bg-white px-3 py-2.5 text-sm text-slate-900 focus:border-teal-600 focus:ring-2 focus:ring-teal-100 focus:outline-none @error('alasan') border-rose-500 @else border-slate-300 @enderror">{{ old('alasan', $rujukan->alasan) }}</textarea>
+            @error('alasan')
+                <p id="alasan-error" class="mt-1 text-xs text-rose-700">{{ $message }}</p>
+            @enderror
         </div>
+
         <div>
-            <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Tenaga Kesehatan Penerbit</span>
-            <p class="font-semibold text-slate-800 mt-0.5">{{ $rujukan->nakes?->name ?? '-' }}</p>
-            <p class="text-slate-500">Tanggal: {{ $rujukan->created_at->format('d M Y, H:i') }} WIB</p>
+            <label for="status_follow_up" class="mb-2 block text-sm font-semibold text-slate-800">
+                Status Tindak Lanjut <span class="text-rose-700">*</span>
+            </label>
+            <select name="status_follow_up" id="status_follow_up" required
+                @error('status_follow_up') aria-invalid="true" aria-describedby="status-follow-up-error" @enderror
+                class="w-full rounded-lg border bg-white px-3 py-2.5 text-sm text-slate-900 focus:border-teal-600 focus:ring-2 focus:ring-teal-100 focus:outline-none @error('status_follow_up') border-rose-500 @else border-slate-300 @enderror">
+                <option value="belum" {{ old('status_follow_up', $rujukan->status_follow_up) === 'belum' ? 'selected' : '' }}>Belum diproses</option>
+                <option value="proses" {{ old('status_follow_up', $rujukan->status_follow_up) === 'proses' ? 'selected' : '' }}>Dalam proses</option>
+                <option value="selesai" {{ old('status_follow_up', $rujukan->status_follow_up) === 'selesai' ? 'selected' : '' }}>Selesai</option>
+            </select>
+            @error('status_follow_up')
+                <p id="status-follow-up-error" class="mt-1 text-xs text-rose-700">{{ $message }}</p>
+            @enderror
         </div>
-    </div>
 
-    <!-- Edit Form -->
-    <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-xs">
-        <form method="POST" action="{{ route('rujukan.update', $rujukan) }}" class="space-y-6">
-            @csrf
-            @method('PUT')
-
-            <!-- Faskes Tujuan -->
-            <div>
-                <label for="faskes_tujuan" class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-2">
-                    Fasilitas Kesehatan Tujuan Rujukan <span class="text-rose-500">*</span>
-                </label>
-                <input type="text" name="faskes_tujuan" id="faskes_tujuan" value="{{ old('faskes_tujuan', $rujukan->faskes_tujuan) }}" required class="w-full text-xs rounded-xl border-slate-200 bg-slate-50 font-medium text-slate-800 p-3 focus:ring-teal-500 focus:border-teal-500 @error('faskes_tujuan') border-rose-400 @enderror">
-                @error('faskes_tujuan')
-                    <p class="text-[11px] text-rose-500 font-semibold mt-1">{{ $message }}</p>
-                @enderror
-            </div>
-
-            <!-- Alasan / Diagnosa Sementara -->
-            <div>
-                <label for="alasan" class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-2">
-                    Alasan Rujukan / Diagnosa Medis <span class="text-rose-500">*</span>
-                </label>
-                <textarea name="alasan" id="alasan" rows="4" required class="w-full text-xs rounded-xl border-slate-200 bg-slate-50 font-medium text-slate-800 p-3 focus:ring-teal-500 focus:border-teal-500 @error('alasan') border-rose-400 @enderror">{{ old('alasan', $rujukan->alasan) }}</textarea>
-                @error('alasan')
-                    <p class="text-[11px] text-rose-500 font-semibold mt-1">{{ $message }}</p>
-                @enderror
-            </div>
-
-            <!-- Status Follow Up -->
-            <div>
-                <label for="status_follow_up" class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-2">
-                    Status Tindak Lanjut Pasien <span class="text-rose-500">*</span>
-                </label>
-                <select name="status_follow_up" id="status_follow_up" required class="w-full text-xs rounded-xl border-slate-200 bg-slate-50 font-medium text-slate-800 p-3 focus:ring-teal-500 focus:border-teal-500">
-                    <option value="belum" {{ old('status_follow_up', $rujukan->status_follow_up) === 'belum' ? 'selected' : '' }}>Belum Diproses (Surat Diterbitkan)</option>
-                    <option value="proses" {{ old('status_follow_up', $rujukan->status_follow_up) === 'proses' ? 'selected' : '' }}>Dalam Proses Pemeriksaan di Faskes Tujuan</option>
-                    <option value="selesai" {{ old('status_follow_up', $rujukan->status_follow_up) === 'selesai' ? 'selected' : '' }}>Selesai / Sudah Ditangani Faskes Rujukan</option>
-                </select>
-                @error('status_follow_up')
-                    <p class="text-[11px] text-rose-500 font-semibold mt-1">{{ $message }}</p>
-                @enderror
-            </div>
-
-            <!-- Action Buttons -->
-            <div class="flex items-center justify-end gap-3 pt-4 border-t border-slate-100">
-                <a href="{{ route('rujukan.show', $rujukan) }}" class="px-5 py-2.5 rounded-xl border border-slate-200 bg-white text-slate-700 text-xs font-bold hover:bg-slate-50 transition-colors">
-                    Batal
-                </a>
-                <button type="submit" class="inline-flex items-center gap-2 px-6 py-2.5 rounded-xl bg-[#00685F] text-white text-xs font-bold hover:bg-[#00524B] shadow-xs transition-colors">
-                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/>
-                    </svg>
-                    <span>Simpan Perubahan</span>
-                </button>
-            </div>
-        </form>
-    </div>
+        <div class="flex flex-col-reverse gap-2 border-t border-slate-200 pt-4 sm:flex-row sm:justify-end">
+            <a href="{{ route('rujukan.show', $rujukan) }}" class="inline-flex min-h-11 items-center justify-center rounded-lg border border-slate-300 px-4 text-sm font-semibold text-slate-700 transition-colors hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-600">
+                Batal
+            </a>
+            <button type="submit" class="inline-flex min-h-11 items-center justify-center gap-2 rounded-lg bg-[#00685F] px-5 text-sm font-semibold text-white transition-colors hover:bg-teal-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-600">
+                <svg aria-hidden="true" class="size-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"/>
+                </svg>
+                Simpan Perubahan
+            </button>
+        </div>
+    </form>
 </div>
 @endsection
