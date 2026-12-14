@@ -233,6 +233,7 @@ class SuratRujukanCrudTest extends TestCase
         $response->assertViewIs('operasional.rujukan.verify');
         $response->assertViewHas('surat');
         $response->assertSee($surat->nomor_surat);
+        $response->assertDontSee($this->balita->name);
     }
 
     public function test_store_fails_when_balita_has_no_kms_measurement(): void
