@@ -25,18 +25,18 @@
                 @endif
             </div>
             <h1 class="text-2xl font-extrabold text-[#0B1C30] tracking-tight mt-2">{{ $jadwal->judul }}</h1>
-            <p class="text-xs text-[#6D7A77]">Informasi operasional posyandu, alokasi penanggung jawab medis, dan daftar kehadiran pengunjung.</p>
+            <p class="text-xs text-[#6D7A77]">Informasi kegiatan Posyandu dan tenaga kesehatan penanggung jawab.</p>
         </div>
 
         <div class="flex items-center gap-2">
-            @can('viewAny', App\Models\Presensi::class)
+            @if($canViewParticipants)
             <a href="{{ route('presensi.index', ['jadwal_id' => $jadwal->id]) }}" class="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-teal-50 text-[#00685F] text-xs font-bold hover:bg-teal-100 border border-teal-200 transition-colors">
                 <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/>
                 </svg>
                 <span>Buka Presensi QR</span>
             </a>
-            @endcan
+            @endif
 
             @can('update', $jadwal)
             <a href="{{ route('jadwal.edit', $jadwal) }}" class="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-[#00685F] text-white text-xs font-bold hover:bg-[#00524B] shadow-xs transition-colors">
@@ -76,11 +76,12 @@
         <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-xs space-y-1">
             <span class="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">Kapasitas Kuota</span>
             <div class="text-sm font-extrabold text-[#0B1C30]">{{ $jadwal->kuota_jadwal }} <span class="text-xs font-normal text-slate-400">kuota balita</span></div>
-            <div class="text-xs text-slate-400 font-medium">{{ $jadwal->reservasi->count() }} reservasi terdaftar</div>
+            <div class="text-xs text-slate-400 font-medium">{{ $jadwal->reservasi_count }} reservasi terdaftar</div>
         </div>
     </div>
 
     <!-- Table Balita Terdaftar & Kehadiran -->
+    @if($canViewParticipants)
     <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-xs space-y-4">
         <div class="flex flex-col sm:flex-row sm:items-center justify-between pb-4 border-b border-slate-100 gap-2">
             <div>
@@ -113,7 +114,7 @@
                             {{ $res->balita?->name ?? 'Balita #' . $res->balita_id }}
                         </td>
                         <td class="py-3 px-3 text-slate-600">
-                            {{ $res->orangTua?->name ?? $res->orangTua?->nama_ibu ?? '-' }}
+                            {{ $res->orangTua?->name ?? '-' }}
                         </td>
                         <td class="py-3 px-3">
                             <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-blue-50 text-blue-700">
@@ -146,5 +147,6 @@
             </table>
         </div>
     </div>
+    @endif
 </div>
 @endsection

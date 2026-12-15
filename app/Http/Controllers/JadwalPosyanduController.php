@@ -94,17 +94,28 @@ class JadwalPosyanduController extends Controller
     /**
      * Tampilkan detail jadwal posyandu.
      */
-    public function show(JadwalPosyandu $jadwal): View|JsonResponse
+    public function show(Request $request, JadwalPosyandu $jadwal): View|JsonResponse
     {
         $this->authorize('view', $jadwal);
 
-        $jadwal->load(['penanggungJawab', 'reservasi.balita', 'presensi.balita']);
+        $canViewParticipants = $request->user()->can('viewParticipants', $jadwal);
+        $jadwal->load('penanggungJawab:id,name,nip');
 
-        if (request()->wantsJson()) {
+        if ($canViewParticipants) {
+            $jadwal->load(['reservasi.balita:id,name', 'presensi.balita:id,name']);
+        }
+
+        if ($request->wantsJson()) {
             return response()->json($jadwal);
         }
 
-        return view('operasional.jadwal.show', compact('jadwal'));
+        $jadwal->loadCount('reservasi');
+
+        if ($canViewParticipants) {
+            $jadwal->reservasi->load('orangTua:id,name');
+        }
+
+        return view('operasional.jadwal.show', compact('jadwal', 'canViewParticipants'));
     }
 
     /**

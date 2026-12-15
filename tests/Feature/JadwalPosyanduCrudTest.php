@@ -2,7 +2,11 @@
 
 namespace Tests\Feature;
 
+use App\Models\Balita;
 use App\Models\JadwalPosyandu;
+use App\Models\OrangTua;
+use App\Models\Presensi;
+use App\Models\Reservasi;
 use App\Models\Role;
 use App\Models\User;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
@@ -75,6 +79,56 @@ class JadwalPosyanduCrudTest extends TestCase
     {
         $response = $this->actingAs($this->warga)->get(route('jadwal.create'));
         $response->assertStatus(403);
+    }
+
+    public function test_warga_can_view_schedule_detail_without_participants(): void
+    {
+        $jadwal = $this->createJadwalWithParticipants();
+        $url = route('jadwal.show', $jadwal);
+
+        $this->actingAs($this->warga)->get($url)
+            ->assertOk()
+            ->assertSee($jadwal->judul)
+            ->assertSee('1 reservasi terdaftar')
+            ->assertDontSee('Balita Contoh KF-35')
+            ->assertDontSee('Wali Contoh KF-35')
+            ->assertDontSee('Buka Presensi QR');
+
+        $this->getJson($url)
+            ->assertOk()
+            ->assertJsonPath('judul', $jadwal->judul)
+            ->assertJsonMissingPath('reservasi')
+            ->assertJsonMissingPath('presensi');
+    }
+
+    public function test_kader_can_view_participants_on_schedule_detail(): void
+    {
+        $jadwal = $this->createJadwalWithParticipants();
+        $url = route('jadwal.show', $jadwal);
+
+        $this->actingAs($this->kader)->get($url)
+            ->assertOk()
+            ->assertSee('Balita Contoh KF-35')
+            ->assertSee('Wali Contoh KF-35')
+            ->assertSee('Buka Presensi QR');
+
+        $this->getJson($url)
+            ->assertOk()
+            ->assertJsonPath('reservasi.0.balita.name', 'Balita Contoh KF-35')
+            ->assertJsonPath('presensi.0.presence_status', 'hadir')
+            ->assertJsonMissingPath('presensi.0.balita.qr_code');
+    }
+
+    private function createJadwalWithParticipants(): JadwalPosyandu
+    {
+        $jadwal = JadwalPosyandu::factory()->create(['user_id' => $this->nakes->id]);
+        $wali = OrangTua::factory()->create(['name' => 'Wali Contoh KF-35']);
+        $balita = Balita::factory()->create(['orang_tua_id' => $wali->id, 'name' => 'Balita Contoh KF-35']);
+
+        Reservasi::factory()->create(['jadwal_id' => $jadwal->id, 'balita_id' => $balita->id, 'orang_tua_id' => $wali->id]);
+        Presensi::factory()->create(['jadwal_id' => $jadwal->id, 'balita_id' => $balita->id]);
+
+        return $jadwal;
     }
 
     public function test_kader_and_admin_can_access_create_form(): void

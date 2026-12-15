@@ -3,6 +3,8 @@
 namespace App\Policies;
 
 use App\Models\JadwalPosyandu;
+use App\Models\Presensi;
+use App\Models\Role;
 use App\Models\User;
 
 class JadwalPosyanduPolicy
@@ -43,6 +45,12 @@ class JadwalPosyanduPolicy
     public function view(?User $user, JadwalPosyandu $jadwal): bool
     {
         return $this->viewAny($user);
+    }
+
+    public function viewParticipants(User $user): bool
+    {
+        return $user->role?->name_role !== Role::RESIDENT
+            && $user->can('viewAny', Presensi::class);
     }
 
     /**
