@@ -2,201 +2,337 @@
 
 @section('title', 'Detail Reservasi Kunjungan')
 
+@push('styles')
+<style>
+    .reservasi-detail {
+        container: reservasi-detail / inline-size;
+        max-width: 64rem;
+        min-width: 0;
+        margin-inline: auto;
+        color: #0f172a;
+    }
+
+    .reservasi-detail__back {
+        display: inline-flex;
+        min-height: 2.5rem;
+        align-items: center;
+        color: #0f766e;
+        font-size: .875rem;
+        font-weight: 650;
+    }
+
+    .reservasi-detail__back:hover { text-decoration: underline; }
+
+    .reservasi-detail__heading {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: space-between;
+        align-items: center;
+        gap: .625rem 1rem;
+        padding-block: .375rem 1.125rem;
+    }
+
+    .reservasi-detail h1 {
+        font-size: clamp(1.375rem, 4cqi, 1.875rem);
+        font-weight: 750;
+        line-height: 1.2;
+        letter-spacing: -.025em;
+    }
+
+    .reservasi-detail__meta {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: .5rem;
+    }
+
+    .reservasi-detail__ticket,
+    .reservasi-detail__status {
+        padding: .3rem .55rem;
+        border-radius: .375rem;
+        background: #e2e8f0;
+        color: #334155;
+        font-size: .75rem;
+        font-weight: 650;
+    }
+
+    .reservasi-detail__ticket {
+        background: #f0fdfa;
+        color: #115e59;
+        font-family: ui-monospace, monospace;
+    }
+
+    .reservasi-detail__status--confirmed { background: #d1fae5; color: #065f46; }
+    .reservasi-detail__status--waiting { background: #fef3c7; color: #92400e; }
+    .reservasi-detail__status--completed { background: #dbeafe; color: #1e40af; }
+
+    .reservasi-detail__layout { display: grid; gap: 1rem; }
+
+    .reservasi-detail__card {
+        min-width: 0;
+        padding: clamp(1rem, 3cqi, 1.5rem);
+        border: 1px solid #dbe3ec;
+        border-radius: .875rem;
+        background: #fff;
+    }
+
+    .reservasi-detail h2 {
+        margin-bottom: .875rem;
+        font-size: 1rem;
+        font-weight: 700;
+    }
+
+    .reservasi-detail dl {
+        display: grid;
+        gap: .75rem 1rem;
+        margin: 0;
+    }
+
+    .reservasi-detail dt,
+    .reservasi-detail__muted {
+        color: #475569;
+        font-size: .8125rem;
+    }
+
+    .reservasi-detail dd {
+        margin: .2rem 0 0;
+        overflow-wrap: anywhere;
+        font-size: .875rem;
+        font-weight: 650;
+    }
+
+    .reservasi-detail dd.reservasi-detail__muted {
+        color: #475569;
+        font-size: .75rem;
+        font-weight: 400;
+    }
+
+    .reservasi-detail__schedule-info > div:first-child { grid-column: 1 / -1; }
+
+    .reservasi-detail__reschedule { scroll-margin-top: 6rem; }
+
+    .reservasi-detail__reschedule label {
+        display: block;
+        margin-bottom: .375rem;
+        font-size: .875rem;
+        font-weight: 650;
+    }
+
+    .reservasi-detail__reschedule select {
+        width: 100%;
+        min-height: 2.75rem;
+        padding: .5rem .75rem;
+        border: 1px solid #cbd5e1;
+        border-radius: .5rem;
+        background: #fff;
+        color: #0f172a;
+        font-size: .875rem;
+        appearance: auto;
+    }
+
+    .reservasi-detail__reschedule select[aria-invalid="true"] { border-color: #e11d48; }
+    .reservasi-detail__reschedule-error { margin-top: .375rem; color: #be123c; font-size: .8125rem; }
+
+    .reservasi-detail__form-actions {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: .75rem 1rem;
+        margin-top: .875rem;
+    }
+
+    .reservasi-detail__button {
+        min-height: 2.75rem;
+        padding: .5rem .875rem;
+        border: 1px solid #00685f;
+        border-radius: .5rem;
+        background: #00685f;
+        color: #fff;
+        font-size: .875rem;
+        font-weight: 650;
+    }
+
+    .reservasi-detail__button:hover { background: #115e59; }
+
+    .reservasi-detail__button--cancel {
+        border-color: #fecdd3;
+        background: #fff;
+        color: #be123c;
+    }
+
+    .reservasi-detail__button--cancel:hover { background: #fff1f2; }
+
+    .reservasi-detail__notice {
+        margin-bottom: 1rem;
+        padding: .75rem 1rem;
+        border: 1px solid #a7f3d0;
+        border-radius: .625rem;
+        background: #ecfdf5;
+        color: #065f46;
+        font-size: .875rem;
+    }
+
+    .reservasi-detail__notice--error { border-color: #fecdd3; background: #fff1f2; color: #9f1239; }
+    .reservasi-detail__notice ul { margin: .4rem 0 0; padding-left: 1.125rem; list-style: disc; }
+
+    .reservasi-detail__unavailable {
+        padding: .75rem 1rem;
+        border-radius: .5rem;
+        background: #f1f5f9;
+        color: #334155;
+        font-size: .875rem;
+    }
+
+    .reservasi-detail__booking-actions {
+        display: flex;
+        justify-content: flex-end;
+        margin-top: 1rem;
+    }
+
+    .reservasi-detail :is(a, button, select):focus-visible {
+        outline: 2px solid #0f766e;
+        outline-offset: 2px;
+    }
+
+    @container reservasi-detail (min-width: 27rem) {
+        .reservasi-detail dl { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+
+    @container reservasi-detail (min-width: 45rem) {
+        .reservasi-detail__layout { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+        .reservasi-detail__reschedule { grid-column: 1 / -1; }
+    }
+</style>
+@endpush
+
 @section('content')
-<div class="max-w-4xl mx-auto space-y-6">
-    <!-- Breadcrumbs -->
-    <div class="flex items-center gap-2 text-xs font-medium text-slate-400">
-        <a href="{{ route('jadwal.index') }}" class="hover:text-slate-600">Jadwal & Rujukan</a>
-        <span>/</span>
-        <a href="{{ route('reservasi.index') }}" class="hover:text-slate-600">Reservasi</a>
-        <span>/</span>
-        <span class="text-slate-700 font-semibold">Detail #{{ $reservasi->id }}</span>
-    </div>
+@php
+    $balita = $reservasi->balita;
+    $wali = $reservasi->orangTua;
+    $jadwal = $reservasi->jadwal;
+    $tenggat = $reservasi->batas_reschedule;
+    $canReschedule = $reservasi->canReschedule();
+    [$statusLabel, $statusClass] = match ($reservasi->status) {
+        'dikonfirmasi' => ['Dikonfirmasi', 'reservasi-detail__status--confirmed'],
+        'selesai' => ['Selesai', 'reservasi-detail__status--completed'],
+        'dibatalkan' => ['Dibatalkan', ''],
+        default => ['Menunggu', 'reservasi-detail__status--waiting'],
+    };
+@endphp
+<div class="reservasi-detail">
+    <a href="{{ route('reservasi.index') }}" class="reservasi-detail__back">Kembali ke daftar reservasi</a>
 
-    <!-- Header Section -->
-    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 bg-white p-6 rounded-2xl border border-slate-200 shadow-xs">
-        <div>
-            <div class="flex items-center gap-2 mb-1">
-                <span class="text-xs font-bold text-teal-700 uppercase tracking-wider">Tiket Reservasi</span>
-                <span>•</span>
-                <span class="font-mono text-xs text-slate-400">#RES-{{ str_pad($reservasi->id, 5, '0', STR_PAD_LEFT) }}</span>
-            </div>
-            <h1 class="text-2xl font-extrabold text-[#0B1C30] tracking-tight">Detail Reservasi Posyandu</h1>
+    <header class="reservasi-detail__heading">
+        <h1>Detail Reservasi Posyandu</h1>
+        <div class="reservasi-detail__meta">
+            <span class="reservasi-detail__ticket">RES-{{ str_pad($reservasi->id, 5, '0', STR_PAD_LEFT) }}</span>
+            <span class="reservasi-detail__status {{ $statusClass }}">{{ $statusLabel }}</span>
         </div>
+    </header>
 
-        <div>
-            @if($reservasi->status === 'dikonfirmasi')
-                <span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
-                    <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
-                    Terkonfirmasi
-                </span>
-            @elseif($reservasi->status === 'selesai')
-                <span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold bg-teal-50 text-teal-700 border border-teal-200">
-                    <span class="w-2 h-2 rounded-full bg-teal-500"></span>
-                    Selesai Dihadiri
-                </span>
-            @elseif($reservasi->status === 'dibatalkan')
-                <span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold bg-slate-100 text-slate-500">
-                    Dibatalkan
-                </span>
-            @else
-                <span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold bg-amber-50 text-amber-700 border border-amber-200">
-                    Menunggu
-                </span>
-            @endif
-        </div>
-    </div>
-
-    <!-- Flash Notifications -->
     @if(session('success'))
-    <div class="p-4 bg-emerald-50 border border-emerald-200 rounded-xl text-emerald-800 text-xs sm:text-sm flex items-center justify-between">
-        <div class="flex items-center gap-2">
-            <svg class="w-5 h-5 text-emerald-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/>
-            </svg>
-            <span>{{ session('success') }}</span>
-        </div>
-        <button type="button" onclick="this.parentElement.remove()" class="text-emerald-500 hover:text-emerald-700 font-bold">&times;</button>
-    </div>
+        <p role="status" class="reservasi-detail__notice">{{ session('success') }}</p>
     @endif
 
     @if($errors->any())
-    <div class="p-4 bg-rose-50 border border-rose-200 rounded-xl text-rose-800 text-xs sm:text-sm">
-        <div class="font-bold mb-1">Gagal melakukan perubahan:</div>
-        <ul class="list-disc list-inside space-y-1">
-            @foreach($errors->all() as $error)
-                <li>{{ $error }}</li>
-            @endforeach
-        </ul>
-    </div>
+        <div role="alert" class="reservasi-detail__notice reservasi-detail__notice--error">
+            <strong>Perubahan gagal disimpan</strong>
+            <ul>
+                @foreach($errors->all() as $error)
+                    <li>{{ $error }}</li>
+                @endforeach
+            </ul>
+        </div>
     @endif
 
-    <!-- 2 Columns Grid: Balita & Jadwal -->
-    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
-        <!-- Balita & Orang Tua Card -->
-        <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-xs space-y-4">
-            <h2 class="text-xs font-bold uppercase tracking-wider text-[#6D7A77] border-b border-slate-100 pb-2">
-                Informasi Balita & Keluarga
-            </h2>
+    <div class="reservasi-detail__layout">
+        <section aria-labelledby="reservasi-jadwal" class="reservasi-detail__card">
+            <h2 id="reservasi-jadwal">Jadwal kunjungan</h2>
+            <dl class="reservasi-detail__schedule-info">
+                <div><dt>Agenda Posyandu</dt><dd>{{ $jadwal?->judul ?? '—' }}</dd></div>
+                <div><dt>Tanggal</dt><dd>{{ $jadwal?->date?->locale('id')->translatedFormat('l, d M Y') ?? '—' }}</dd></div>
+                <div><dt>Jam mulai</dt><dd>{{ $jadwal?->hour ? substr($jadwal->hour, 0, 5) . ' WIB' : '—' }}</dd></div>
+                <div><dt>Lokasi</dt><dd>{{ $jadwal?->location ?? '—' }}</dd></div>
+                <div>
+                    <dt>Batas ubah jadwal</dt>
+                    @if($tenggat)
+                        <dd><time datetime="{{ $tenggat->toIso8601String() }}">{{ $tenggat->format('d M Y, H:i') }} WIB</time></dd>
+                    @else
+                        <dd>—</dd>
+                    @endif
+                </div>
+            </dl>
+        </section>
 
-            <div class="space-y-3 text-xs">
+        <section aria-labelledby="reservasi-identitas" class="reservasi-detail__card">
+            <h2 id="reservasi-identitas">Identitas balita dan wali</h2>
+            <dl>
+                <div><dt>Nama balita</dt><dd>{{ $balita?->name ?? '—' }}</dd></div>
+                <div><dt>Kode QR</dt><dd>{{ $balita?->qr_code ?? '—' }}</dd></div>
+                <div><dt>Tanggal lahir</dt><dd>{{ $balita?->birth_date?->format('d M Y') ?? '—' }}</dd></div>
                 <div>
-                    <span class="text-slate-400 block text-[11px]">Nama Balita</span>
-                    <span class="font-extrabold text-sm text-[#0B1C30]">{{ $reservasi->balita?->name ?? '-' }}</span>
-                </div>
-                <div>
-                    <span class="text-slate-400 block text-[11px]">Identifier QR</span>
-                    <span class="font-mono font-bold text-teal-800">{{ $reservasi->balita?->qr_code ?? '-' }}</span>
-                </div>
-                <div>
-                    <span class="text-slate-400 block text-[11px]">Tanggal Lahir / Jenis Kelamin</span>
-                    <span class="font-semibold text-slate-700">
-                        {{ $reservasi->balita?->birth_date?->format('d M Y') ?? '-' }} • {{ $reservasi->balita?->jenis_kelamin === 'L' ? 'Laki-laki' : 'Perempuan' }}
-                    </span>
-                </div>
-                <div class="pt-2 border-t border-slate-100">
-                    <span class="text-slate-400 block text-[11px]">Orang Tua / Wali</span>
-                    <span class="font-bold text-slate-800">{{ $reservasi->orangTua?->name ?? '-' }} (NIK: {{ $reservasi->orangTua?->nik ?? '-' }})</span>
-                </div>
-            </div>
-        </div>
-
-        <!-- Jadwal Kunjungan Card -->
-        <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-xs space-y-4">
-            <h2 class="text-xs font-bold uppercase tracking-wider text-[#6D7A77] border-b border-slate-100 pb-2">
-                Jadwal Kunjungan Terdaftar
-            </h2>
-
-            <div class="space-y-3 text-xs">
-                <div>
-                    <span class="text-slate-400 block text-[11px]">Agenda Posyandu</span>
-                    <span class="font-extrabold text-sm text-[#0B1C30]">{{ $reservasi->jadwal?->judul ?? '-' }}</span>
+                    <dt>Jenis kelamin</dt>
+                    <dd>{{ match ($balita?->jenis_kelamin) { 'L' => 'Laki-laki', 'P' => 'Perempuan', default => '—' } }}</dd>
                 </div>
                 <div>
-                    <span class="text-slate-400 block text-[11px]">Waktu Pelaksanaan</span>
-                    <span class="font-semibold text-slate-700">
-                        📅 {{ $reservasi->jadwal?->date?->format('l, d M Y') ?? '-' }} • ⏰ {{ $reservasi->jadwal?->hour ? substr($reservasi->jadwal->hour, 0, 5) : '-' }} WIB
-                    </span>
+                    <dt>Orang tua / wali</dt>
+                    <dd>{{ $wali?->name ?? '—' }}</dd>
+                    @if($wali?->nik)
+                        <dd class="reservasi-detail__muted">NIK {{ $wali->nik }}</dd>
+                    @endif
                 </div>
-                <div>
-                    <span class="text-slate-400 block text-[11px]">Lokasi Kegiatan</span>
-                    <span class="font-semibold text-slate-700">📍 {{ $reservasi->jadwal?->location ?? '-' }}</span>
-                </div>
-                <div class="pt-2 border-t border-slate-100">
-                    <span class="text-slate-400 block text-[11px]">Batas Waktu Reschedule</span>
-                    <span class="font-mono font-bold {{ $reservasi->canReschedule() ? 'text-emerald-700' : 'text-rose-500' }}">
-                        {{ $reservasi->batas_reschedule?->format('d M Y H:i') ?? '-' }} WIB
-                    </span>
-                </div>
-            </div>
-        </div>
-    </div>
+            </dl>
+        </section>
 
-    <!-- Section Reschedule (Ubah Jadwal) -->
-    <div id="reschedule-box" class="bg-white p-6 sm:p-8 rounded-2xl border border-slate-200 shadow-xs space-y-4">
-        <h2 class="text-base font-extrabold text-[#0B1C30] border-b border-slate-100 pb-3">
-            Ubah Jadwal Kunjungan (Reschedule)
-        </h2>
+        <section id="reschedule-box" aria-labelledby="reservasi-ubah-jadwal" class="reservasi-detail__card reservasi-detail__reschedule">
+            <h2 id="reservasi-ubah-jadwal">Ubah jadwal kunjungan</h2>
 
-        @if($reservasi->canReschedule())
-            <form method="POST" action="{{ route('reservasi.reschedule', $reservasi) }}" class="space-y-4">
-                @csrf
-                @method('PATCH')
-
-                <div class="space-y-1.5">
-                    <label for="new_jadwal_id" class="text-xs font-bold text-slate-700 block">
-                        Pilih Jadwal Alternatif <span class="text-rose-500">*</span>
-                    </label>
-                    <select name="new_jadwal_id" id="new_jadwal_id" required class="w-full text-xs rounded-xl border-slate-200 bg-slate-50 font-semibold text-slate-800 py-3 px-3.5 focus:ring-teal-500 focus:border-teal-500">
-                        <option value="">-- Pilih Jadwal Baru --</option>
-                        @foreach($availableJadwal as $aj)
-                            <option value="{{ $aj->id }}" {{ $aj->isFull() ? 'disabled' : '' }}>
-                                {{ $aj->judul }} • {{ $aj->date->format('d M Y') }} ({{ substr($aj->hour, 0, 5) }} WIB) - Sisa Kuota: {{ $aj->sisa_kuota }} slot {{ $aj->isFull() ? '[PENUH]' : '' }}
+            @if($canReschedule)
+                <form method="POST" action="{{ route('reservasi.reschedule', $reservasi) }}">
+                    @csrf
+                    @method('PATCH')
+                    <label for="new_jadwal_id">Jadwal baru</label>
+                    <select name="new_jadwal_id" id="new_jadwal_id" required
+                        @error('new_jadwal_id') aria-invalid="true" aria-describedby="reservasi-jadwal-error" @enderror>
+                        <option value="">Pilih jadwal baru</option>
+                        @foreach($availableJadwal as $alternatif)
+                            @php($sisaKuota = $alternatif->sisa_kuota)
+                            <option value="{{ $alternatif->id }}" @disabled($sisaKuota <= 0) @selected(old('new_jadwal_id') == $alternatif->id)>
+                                {{ $alternatif->judul }}, {{ $alternatif->date?->format('d M Y') }}, {{ substr($alternatif->hour, 0, 5) }} WIB
+                                @if($sisaKuota > 0) ({{ $sisaKuota }} slot tersedia) @else (Penuh) @endif
                             </option>
                         @endforeach
                     </select>
-                </div>
-
-                <div class="flex items-center justify-between pt-3">
-                    <p class="text-[11px] text-[#6D7A77]">
-                        Pemindahan slot bersifat atomik. Jika jadwal tujuan penuh, slot asal Anda tetap aman.
-                    </p>
-                    <button type="submit" class="px-5 py-2.5 bg-amber-600 hover:bg-amber-700 text-white font-bold text-xs rounded-xl shadow-md transition-all">
-                        Konfirmasi Pindah Jadwal
-                    </button>
-                </div>
-            </form>
-        @else
-            <div class="p-4 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-500 space-y-1">
-                <p class="font-bold text-slate-700">Reschedule Tidak Tersedia</p>
-                <p>
+                    @error('new_jadwal_id')
+                        <p id="reservasi-jadwal-error" class="reservasi-detail__reschedule-error">{{ $message }}</p>
+                    @enderror
+                    <div class="reservasi-detail__form-actions">
+                        <p class="reservasi-detail__muted">Slot awal tetap tersimpan jika jadwal baru penuh.</p>
+                        <button type="submit" class="reservasi-detail__button">Konfirmasi ubah jadwal</button>
+                    </div>
+                </form>
+            @else
+                <p class="reservasi-detail__unavailable">
                     @if($reservasi->status === 'selesai')
-                        Reservasi ini telah selesai dihadiri.
+                        Reservasi ini sudah selesai.
                     @elseif($reservasi->status === 'dibatalkan')
-                        Reservasi ini telah dibatalkan.
+                        Reservasi ini sudah dibatalkan.
                     @else
-                        Batas waktu reschedule telah berakhir (maksimal H-1 sebelum kegiatan posyandu). Silakan hubungi petugas kader posyandu jika ada kendala mendesak.
+                        Jadwal tidak dapat diubah karena batas waktu H-1 sudah lewat.
                     @endif
                 </p>
-            </div>
-        @endif
+            @endif
+        </section>
     </div>
 
-    <!-- Actions Bar -->
-    <div class="flex items-center justify-between pt-2">
-        <a href="{{ route('reservasi.index') }}" class="px-4 py-2 text-xs font-bold text-slate-600 hover:text-slate-800">
-            ← Kembali ke Daftar Reservasi
-        </a>
-
-        @if($reservasi->status !== 'dibatalkan' && $reservasi->status !== 'selesai')
-        <form method="POST" action="{{ route('reservasi.cancel', $reservasi) }}" onsubmit="return confirm('Apakah Anda yakin ingin membatalkan reservasi ini? Slot kuota akan dilepaskan.')">
+    @if($reservasi->status !== 'dibatalkan' && $reservasi->status !== 'selesai')
+        <form method="POST" action="{{ route('reservasi.cancel', $reservasi) }}" class="reservasi-detail__booking-actions"
+            onsubmit="return confirm('Apakah Anda yakin ingin membatalkan reservasi ini? Slot kuota akan dilepaskan.')">
             @csrf
             @method('PATCH')
-            <button type="submit" class="px-4 py-2 bg-rose-50 hover:bg-rose-100 text-rose-700 font-bold text-xs rounded-xl border border-rose-200 transition-colors">
-                Batalkan Reservasi
-            </button>
+            <button type="submit" class="reservasi-detail__button reservasi-detail__button--cancel">Batalkan reservasi</button>
         </form>
-        @endif
-    </div>
+    @endif
 </div>
 @endsection
