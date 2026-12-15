@@ -2,6 +2,174 @@
 
 @section('title', 'Jadwal Agenda Posyandu')
 
+@push('styles')
+<style>
+    .posyandu-calendar {
+        container: posyandu-calendar / inline-size;
+        min-width: 0;
+        padding: clamp(1rem, 2vw, 1.5rem);
+        border: 1px solid #dbe3ec;
+        border-radius: 1rem;
+        background: #fff;
+        color: #0f172a;
+    }
+
+    .posyandu-calendar__bar,
+    .posyandu-calendar__controls,
+    .posyandu-calendar__group {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: .5rem;
+    }
+
+    .posyandu-calendar__bar {
+        justify-content: space-between;
+        gap: .75rem 1rem;
+    }
+
+    .posyandu-calendar__bar + .posyandu-calendar__bar {
+        margin-top: .875rem;
+        padding-top: .875rem;
+        border-top: 1px solid #e2e8f0;
+    }
+
+    .posyandu-calendar__label { font-size: .875rem; font-weight: 650; }
+
+    .posyandu-calendar__period {
+        font-size: clamp(1.125rem, 3cqi, 1.5rem);
+        font-weight: 750;
+        letter-spacing: -.02em;
+        line-height: 1.25;
+    }
+
+    .posyandu-calendar__button,
+    .posyandu-calendar__select {
+        min-height: 2.5rem;
+        padding: .45rem .625rem;
+        border: 1px solid #cbd5e1;
+        border-radius: .5rem;
+        background: #fff;
+        color: #334155;
+        font-size: .8125rem;
+        font-weight: 600;
+    }
+
+    .posyandu-calendar__select { max-width: 100%; appearance: auto; }
+
+    .posyandu-calendar__button {
+        display: inline-flex;
+        min-width: 2.5rem;
+        align-items: center;
+        justify-content: center;
+        line-height: 1.25;
+    }
+
+    .posyandu-calendar__button:hover { background: #f1f5f9; }
+
+    .posyandu-calendar__button[aria-pressed="true"] {
+        border-color: #99f6e4;
+        background: #f0fdfa;
+        color: #115e59;
+    }
+
+    .posyandu-calendar :is(a, button, select):focus-visible {
+        outline: 2px solid #0f766e;
+        outline-offset: 2px;
+    }
+
+    .posyandu-calendar__notice {
+        margin-top: .75rem;
+        padding: .625rem .75rem;
+        border-radius: .5rem;
+        background: #fff7ed;
+        color: #9a3412;
+        font-size: .8125rem;
+    }
+
+    #posyanduCalendar {
+        --fc-border-color: #e2e8f0;
+        --fc-page-bg-color: #fff;
+        --fc-today-bg-color: #f0fdfa;
+        --fc-list-event-hover-bg-color: #f0fdfa;
+        margin-top: .875rem;
+        font-size: .8125rem;
+    }
+
+    #posyanduCalendar .fc-scrollgrid,
+    #posyanduCalendar .fc-list {
+        overflow: hidden;
+        border-radius: .625rem;
+    }
+
+    #posyanduCalendar .fc-col-header-cell,
+    #posyanduCalendar .fc-list-day th { background: #f8fafc; }
+
+    #posyanduCalendar .fc-col-header-cell-cushion,
+    #posyanduCalendar .fc-daygrid-day-number {
+        padding: .45rem;
+        color: #475569;
+        font-size: .75rem;
+        font-weight: 650;
+    }
+
+    #posyanduCalendar .fc-daygrid-day.fc-day-today .fc-daygrid-day-number {
+        margin: .25rem;
+        padding: .2rem .45rem;
+        border-radius: .375rem;
+        background: #0f766e;
+        color: #fff;
+    }
+
+    #posyanduCalendar .fc-daygrid-day-frame { min-height: 4rem; }
+
+    #posyanduCalendar .fc-daygrid-block-event {
+        margin-inline: .2rem;
+        border: 0;
+        border-radius: .35rem;
+        background: #e0f2f1;
+    }
+
+    #posyanduCalendar .fc-daygrid-block-event.posyandu-calendar__event--cancelled { background: #e2e8f0; }
+
+    #posyanduCalendar .fc-daygrid-block-event .fc-event-main {
+        padding: .15rem .3rem;
+        color: #134e4a;
+    }
+
+    #posyanduCalendar .posyandu-calendar__event--cancelled .fc-event-main { color: #334155; }
+    #posyanduCalendar .fc-daygrid-block-event .fc-event-main-frame { display: block; }
+    #posyanduCalendar .fc-daygrid-block-event .fc-event-time { font-size: .6875rem; }
+
+    #posyanduCalendar .fc-daygrid-block-event .fc-event-title {
+        display: -webkit-box;
+        overflow: hidden;
+        -webkit-box-orient: vertical;
+        -webkit-line-clamp: 2;
+        font-size: .75rem;
+        font-weight: 650;
+        line-height: 1.3;
+        overflow-wrap: anywhere;
+        white-space: normal;
+    }
+
+    #posyanduCalendar .fc-daygrid-more-link {
+        color: #115e59;
+        font-size: .6875rem;
+        font-weight: 650;
+    }
+
+    #posyanduCalendar .fc-list-event-title { overflow-wrap: anywhere; }
+
+    @container posyandu-calendar (max-width: 28rem) {
+        .posyandu-calendar__controls { width: 100%; justify-content: space-between; }
+        #posyanduCalendar .fc-daygrid-day-frame { min-height: 3rem; }
+        #posyanduCalendar .fc-daygrid-block-event .fc-event-time { display: none; }
+        #posyanduCalendar .fc-list-event > td { padding-inline: .375rem; }
+    }
+</style>
+@endpush
+
 @section('content')
 <div class="space-y-6">
     <!-- Breadcrumbs -->
@@ -89,18 +257,13 @@
     </div>
     @endif
 
-    <!-- Calendar View Card -->
-    <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-xs space-y-4">
-        <div class="flex flex-col sm:flex-row sm:items-center justify-between pb-4 border-b border-slate-100 gap-4">
-            <div class="flex items-center gap-2">
-                <span class="w-2.5 h-2.5 rounded-full bg-[#00685F]"></span>
-                <h2 class="text-base font-bold text-[#0B1C30]">Kalender Kegiatan Posyandu</h2>
-            </div>
-            <!-- Filter Nakes -->
-            <div class="flex items-center gap-2">
-                <label for="filterNakes" class="text-xs font-semibold text-slate-500">Filter Nakes:</label>
-                <select id="filterNakes" class="text-xs rounded-xl border-slate-200 bg-slate-50 font-medium text-slate-800 py-2 px-3 focus:ring-teal-500 focus:border-teal-500">
-                    <option value="">Semua Nakes</option>
+    <section class="posyandu-calendar" aria-labelledby="posyanduCalendarHeading">
+        <div class="posyandu-calendar__bar">
+            <h2 id="posyanduCalendarHeading" class="posyandu-calendar__label">Kalender Kegiatan Posyandu</h2>
+            <div class="posyandu-calendar__group">
+                <label for="filterNakes" class="posyandu-calendar__label">Tenaga kesehatan</label>
+                <select id="filterNakes" class="posyandu-calendar__select">
+                    <option value="">Semua nakes</option>
                     @foreach($nakesList as $nakes)
                         <option value="{{ $nakes->id }}">{{ $nakes->name }}</option>
                     @endforeach
@@ -108,9 +271,26 @@
             </div>
         </div>
 
-        <!-- FullCalendar Container -->
-        <div id="posyanduCalendar" class="min-h-[550px] text-xs"></div>
-    </div>
+        <div class="posyandu-calendar__bar">
+            <h3 id="posyanduCalendarPeriod" class="posyandu-calendar__period" aria-live="polite"></h3>
+            <div class="posyandu-calendar__controls">
+                <div class="posyandu-calendar__group" role="group" aria-label="Navigasi periode">
+                    <button type="button" class="posyandu-calendar__button" data-calendar-action="prev" aria-label="Periode sebelumnya">‹</button>
+                    <button type="button" class="posyandu-calendar__button" data-calendar-action="next" aria-label="Periode berikutnya">›</button>
+                    <button type="button" class="posyandu-calendar__button" data-calendar-action="today">Hari ini</button>
+                </div>
+                <div class="posyandu-calendar__group" role="group" aria-label="Tampilan kalender">
+                    <button type="button" class="posyandu-calendar__button" data-calendar-view="dayGridMonth" aria-pressed="false">Bulan</button>
+                    <button type="button" class="posyandu-calendar__button" data-calendar-view="listWeek" aria-pressed="false">Minggu</button>
+                </div>
+            </div>
+        </div>
+
+        <p id="posyanduCalendarNotice" class="posyandu-calendar__notice" role="status" hidden></p>
+        <div id="posyanduCalendar"
+             data-feed-url="{{ route('jadwal.feed') }}"
+             data-detail-url="{{ route('jadwal.show', ['jadwal' => '__agenda__']) }}"></div>
+    </section>
 
     <!-- Table View Section -->
     <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-xs space-y-4">
@@ -250,24 +430,44 @@
 <script src="https://cdn.jsdelivr.net/npm/fullcalendar@6.1.15/index.global.min.js"></script>
 <script>
     document.addEventListener('DOMContentLoaded', function() {
-        var calendarEl = document.getElementById('posyanduCalendar');
-        var filterNakesEl = document.getElementById('filterNakes');
+        const calendarEl = document.getElementById('posyanduCalendar');
+        const filterNakesEl = document.getElementById('filterNakes');
+        const periodEl = document.getElementById('posyanduCalendarPeriod');
+        const noticeEl = document.getElementById('posyanduCalendarNotice');
+        const navigationButtons = document.querySelectorAll('[data-calendar-action]');
+        const viewButtons = document.querySelectorAll('[data-calendar-view]');
 
-        var calendar = new FullCalendar.Calendar(calendarEl, {
-            initialView: 'dayGridMonth',
+        if (!window.FullCalendar) {
+            noticeEl.textContent = 'Kalender tidak dapat dibuka. Jadwal tersedia pada daftar di bawah.';
+            noticeEl.hidden = false;
+            return;
+        }
+
+        const calendar = new FullCalendar.Calendar(calendarEl, {
+            initialView: window.matchMedia('(max-width: 640px)').matches ? 'listWeek' : 'dayGridMonth',
             locale: 'id',
-            headerToolbar: {
-                left: 'prev,next today',
-                center: 'title',
-                right: 'dayGridMonth,timeGridWeek'
+            headerToolbar: false,
+            height: 'auto',
+            fixedWeekCount: false,
+            showNonCurrentDates: false,
+            dayMaxEvents: 2,
+            eventDisplay: 'block',
+            eventTimeFormat: { hour: '2-digit', minute: '2-digit', hour12: false },
+            noEventsText: 'Tidak ada jadwal pada minggu ini.',
+            moreLinkContent: ({ num }) => '+' + num + ' lagi',
+            datesSet: ({ view }) => {
+                periodEl.textContent = view.title;
+                viewButtons.forEach(button => {
+                    button.setAttribute('aria-pressed', String(button.dataset.calendarView === view.type));
+                });
             },
-            buttonText: {
-                today: 'Hari Ini',
-                month: 'Bulan',
-                week: 'Minggu'
+            eventClassNames: ({ event }) => event.extendedProps.status === 'dibatalkan'
+                ? ['posyandu-calendar__event--cancelled'] : [],
+            eventDidMount: ({ el, event }) => {
+                el.title = event.title;
             },
             events: function(info, successCallback, failureCallback) {
-                var url = new URL("{{ route('jadwal.feed') }}", window.location.origin);
+                const url = new URL(calendarEl.dataset.feedUrl, window.location.origin);
                 url.searchParams.append('start', info.startStr);
                 url.searchParams.append('end', info.endStr);
                 if (filterNakesEl.value) {
@@ -284,9 +484,22 @@
                     if (!response.ok) throw new Error('Gagal memuat jadwal.');
                     return response.json();
                 })
-                .then(data => successCallback(data))
+                .then(data => {
+                    noticeEl.hidden = true;
+                    successCallback(data.map(event => {
+                        const cancelled = event.extendedProps.status === 'dibatalkan';
+
+                        return {
+                            ...event,
+                            backgroundColor: cancelled ? '#e2e8f0' : '#e0f2f1',
+                            borderColor: cancelled ? '#64748b' : '#0f766e',
+                            url: calendarEl.dataset.detailUrl.replace('__agenda__', encodeURIComponent(event.id))
+                        };
+                    }));
+                })
                 .catch(error => {
-                    console.error('Error fetching calendar events:', error);
+                    noticeEl.textContent = 'Jadwal kalender gagal dimuat. Coba muat ulang halaman atau lihat daftar di bawah.';
+                    noticeEl.hidden = false;
                     failureCallback(error);
                 });
             },
@@ -312,7 +525,7 @@
                     badge.textContent = 'Dibatalkan';
                 }
 
-                document.getElementById('modalDetailBtn').href = "/operasional/jadwal/" + info.event.id;
+                document.getElementById('modalDetailBtn').href = info.event.url;
                 
                 var modal = document.getElementById('eventDetailModal');
                 modal.classList.remove('hidden');
@@ -321,6 +534,14 @@
         });
 
         calendar.render();
+
+        navigationButtons.forEach(button => {
+            button.addEventListener('click', () => calendar[button.dataset.calendarAction]());
+        });
+
+        viewButtons.forEach(button => {
+            button.addEventListener('click', () => calendar.changeView(button.dataset.calendarView));
+        });
 
         filterNakesEl.addEventListener('change', function() {
             calendar.refetchEvents();
