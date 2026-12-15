@@ -39,16 +39,21 @@ class ReservasiController extends Controller
             $query->where('orang_tua_id', $orangTuaId);
         }
 
-        if ($request->filled('jadwal_id')) {
-            $query->where('jadwal_id', (int) $request->jadwal_id);
+        $filters = array_filter(
+            $request->only(['jadwal_id', 'status', 'search']),
+            static fn ($value) => is_scalar($value) && filled($value)
+        );
+
+        if (isset($filters['jadwal_id'])) {
+            $query->where('jadwal_id', (int) $filters['jadwal_id']);
         }
 
-        if ($request->filled('status')) {
-            $query->where('status', $request->status);
+        if (isset($filters['status'])) {
+            $query->where('status', $filters['status']);
         }
 
-        if ($request->filled('search')) {
-            $search = trim((string) $request->search);
+        if (isset($filters['search'])) {
+            $search = trim((string) $filters['search']);
             $query->whereHas('balita', function ($bq) use ($search) {
                 $bq->where('name', 'like', "%{$search}%")
                     ->orWhere('qr_code', 'like', "%{$search}%");
@@ -63,7 +68,7 @@ class ReservasiController extends Controller
             return response()->json($reservasiList);
         }
 
-        return view('operasional.reservasi.index', compact('reservasiList', 'jadwalList', 'availableJadwal', 'isWarga'));
+        return view('operasional.reservasi.index', compact('reservasiList', 'jadwalList', 'availableJadwal', 'isWarga', 'filters'));
     }
 
     /**
@@ -177,7 +182,7 @@ class ReservasiController extends Controller
         }
 
         return redirect()
-            ->route('reservasi.index')
+            ->route('reservasi.index', $request->only(['jadwal_id', 'status', 'search']))
             ->with('success', 'Reservasi kunjungan berhasil dibatalkan.');
     }
 

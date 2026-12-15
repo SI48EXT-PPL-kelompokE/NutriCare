@@ -84,6 +84,53 @@ class ReservasiCrudTest extends TestCase
         $response->assertDontSee($otherBalita->name);
     }
 
+    public function test_kader_can_filter_reservations_by_status_and_search(): void
+    {
+        $jadwal = JadwalPosyandu::factory()->create();
+        $this->balita->update(['name' => 'Balita Target Filter']);
+        $matchingReservation = Reservasi::factory()->menunggu()->create([
+            'jadwal_id' => $jadwal->id,
+            'orang_tua_id' => $this->orangTua->id,
+            'balita_id' => $this->balita->id,
+        ]);
+        $cancelled = Reservasi::factory()->dibatalkan()->create([
+            'jadwal_id' => $jadwal->id,
+            'orang_tua_id' => $this->orangTua->id,
+            'balita_id' => $this->balita->id,
+        ]);
+        $other = Reservasi::factory()->menunggu()->create(['jadwal_id' => $jadwal->id]);
+
+        $url = route('reservasi.index', ['jadwal_id' => $jadwal->id, 'status' => 'menunggu', 'search' => 'Target Filter']);
+
+        $this->actingAs($this->kaderUser)->get($url)
+            ->assertOk()
+            ->assertSee('onchange="this.form.requestSubmit()"', false)
+            ->assertSee('value="menunggu" selected', false)
+            ->assertSee(route('reservasi.show', $matchingReservation))
+            ->assertDontSee(route('reservasi.show', $cancelled))
+            ->assertDontSee(route('reservasi.show', $other));
+
+        $this->getJson($url)
+            ->assertOk()
+            ->assertJsonCount(1, 'data')
+            ->assertJsonPath('data.0.id', $matchingReservation->id);
+    }
+
+    public function test_cancelling_from_filtered_list_returns_to_the_same_filters(): void
+    {
+        $reservasi = Reservasi::factory()->menunggu()->create([
+            'orang_tua_id' => $this->orangTua->id,
+            'balita_id' => $this->balita->id,
+        ]);
+        $filters = ['jadwal_id' => $reservasi->jadwal_id, 'status' => 'menunggu', 'search' => $this->balita->name];
+        $url = route('reservasi.index', $filters);
+        $cancelUrl = route('reservasi.cancel', ['reservasi' => $reservasi] + $filters);
+
+        $this->actingAs($this->wargaUser)->get($url)->assertOk()->assertSee($cancelUrl);
+        $this->patch($cancelUrl)->assertRedirect($url);
+        $this->get($url)->assertOk()->assertSee('Tidak ada reservasi yang cocok dengan filter.');
+    }
+
     public function test_warga_can_create_reservation_for_own_balita(): void
     {
         $jadwal = JadwalPosyandu::factory()->create([
