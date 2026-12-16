@@ -190,15 +190,12 @@
                 <!-- Aksi: Lihat KMS & Menu Dropdown Tiga Titik -->
                 <td class="py-4 px-6 text-right whitespace-nowrap">
                     <div class="inline-flex items-center justify-end gap-2">
-                        <button
-                            type="button"
-                            disabled
-                            aria-disabled="true"
-                            title="Integrasi KMS belum tersedia"
-                            class="text-teal-700/60 font-bold text-xs disabled:cursor-not-allowed"
+                        <a href="{{ route('balita.pertumbuhan', $balita) }}"
+                            title="Lihat KMS Digital"
+                            class="text-teal-700 font-bold text-xs hover:underline focus-visible:outline-teal-500"
                         >
                             Lihat KMS
-                        </button>
+                        </a>
 
                         <div class="relative inline-block text-left">
                             <button
@@ -235,6 +232,19 @@
                                     </svg>
                                     <span>Lihat Detail</span>
                                 </a>
+
+                                @can('lihatJadwal', $balita)
+                                <a
+                                    href="{{ route('balita.kartu-imunisasi', $balita) }}"
+                                    id="kartu-imunisasi-pdf-{{ $balita->id }}"
+                                    role="menuitem"
+                                    target="_blank"
+                                    rel="noopener"
+                                    class="flex items-center gap-2.5 px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 hover:text-teal-700 transition-colors"
+                                >
+                                    <span>Kartu Imunisasi PDF</span>
+                                </a>
+                                @endcan
 
                                 @can('access-module', ['balita', 'edit'])
                                 <button

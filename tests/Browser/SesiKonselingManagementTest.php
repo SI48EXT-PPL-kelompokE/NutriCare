@@ -4,6 +4,7 @@ namespace Tests\Browser;
 
 use App\Models\OrangTua;
 use App\Models\SesiKonseling;
+use App\Notifications\StatusKonselingNotification;
 use Laravel\Dusk\Browser;
 use Tests\DuskTestCase;
 
@@ -24,6 +25,7 @@ class SesiKonselingManagementTest extends DuskTestCase
                 ->type('#searchKonselingInput', 'MPASI')
                 ->select('#filterStatus', 'diajukan')
                 ->press('#btnFilterKonseling')
+                ->waitUntil('window.location.search.includes("q=MPASI") && window.location.search.includes("status=diajukan")', 5)
                 ->assertQueryStringHas('q', 'MPASI')
                 ->assertQueryStringHas('status', 'diajukan');
         });
@@ -72,7 +74,7 @@ class SesiKonselingManagementTest extends DuskTestCase
             $browser->loginAs($nakes)->visit('/konseling/'.$sesi->id)
                 ->assertSee('Detail Sesi #'.$sesi->id)
                 ->assertSee('Stimulasi Tumbuh Kembang')
-                ->assertSee('Alur Perkembangan Sesi & Notifikasi')
+                ->assertSee('ALUR PERKEMBANGAN SESI & NOTIFIKASI')
                 ->assertPresent('#user_id')
                 ->assertPresent('#jadwal')
                 ->assertPresent('#availabilityNotice')
@@ -111,5 +113,83 @@ class SesiKonselingManagementTest extends DuskTestCase
                 ->assertSee('Catatan & Hasil Konseling Klinis')
                 ->assertSee('Tercatat Permanen');
         });
+    }
+
+    /**
+     * Memastikan akun Warga / Orang Tua dapat membuka daftar sesi konseling miliknya dan melihat lonceng notifikasi di header.
+     */
+    public function test_resident_can_view_own_counseling_list_and_notification_bell(): void
+    {
+        $user = $this->activeUserForRole('Warga / Orang Tua');
+
+        $this->browse(function (Browser $browser) use ($user) {
+            $browser->loginAs($user)
+                ->visit('/edukasi/artikel')
+                ->assertSee('Konseling Gizi')
+                ->clickLink('Konseling Gizi')
+                ->assertPathIs('/konseling')
+                ->assertSee('Sesi Konseling Gizi Balita')
+                ->assertPresent('#btnHeaderNotifications')
+                ->click('#btnHeaderNotifications')
+                ->waitFor('#headerNotifDropdown', 5)
+                ->assertVisible('#headerNotifDropdown');
+        });
+    }
+
+    /**
+     * KF-49: Menguji alur klik notifikasi pada lonceng header hingga tertandai terbaca dan diarahkan ke detail sesi.
+     */
+    public function test_resident_can_click_header_notification_and_mark_as_read(): void
+    {
+        $user = $this->activeUserForRole('Warga / Orang Tua');
+        $nakes = $this->activeUserForRole('Nakes / Bidan');
+        $orangTua = $user->orangTua;
+
+        $this->assertNotNull($orangTua);
+
+        $sesi = SesiKonseling::create([
+            'orang_tua_id' => $orangTua->id,
+            'user_id' => $nakes->id,
+            'topik' => 'Uji Notifikasi Dusk Konseling',
+            'status' => 'dijadwalkan',
+            'jadwal' => now()->addDays(2)->setHour(10)->setMinute(0)->setSecond(0),
+        ]);
+
+        $user->notify(new StatusKonselingNotification(
+            $sesi->fresh(['orangTua.user', 'orangTua.balita', 'nakes']),
+            'dijadwalkan'
+        ));
+
+        $notif = $user->unreadNotifications()->latest()->first();
+        $this->assertNotNull($notif);
+        $notifId = $notif->id;
+        $hasOtherUnread = $user->unreadNotifications()->where('id', '!=', $notifId)->exists();
+
+        try {
+            $this->browse(function (Browser $browser) use ($user, $sesi, $notifId, $hasOtherUnread) {
+                $browser->loginAs($user)
+                    ->visit('/konseling')
+                    ->assertPresent('#headerNotifBadge')
+                    ->click('#btnHeaderNotifications')
+                    ->waitFor('#headerNotifDropdown', 5)
+                    ->assertVisible('#headerNotifDropdown')
+                    ->assertSeeIn('#headerNotifDropdown', 'Uji Notifikasi Dusk Konseling')
+                    ->click("form[action*=\"/notifikasi/{$notifId}/baca\"] button[type=\"submit\"]")
+                    ->waitForLocation("/konseling/{$sesi->id}", 5)
+                    ->assertPathIs("/konseling/{$sesi->id}")
+                    ->assertSee('Uji Notifikasi Dusk Konseling')
+                    ->assertSee('Aktif Otomatis')
+                    ->assertMissing('#btnRequestBrowserNotif');
+
+                if (! $hasOtherUnread) {
+                    $browser->assertMissing('#headerNotifBadge');
+                }
+            });
+
+            $this->assertNotNull($user->notifications()->where('id', $notifId)->first()?->read_at);
+        } finally {
+            $user->notifications()->where('id', $notifId)->delete();
+            $sesi->delete();
+        }
     }
 }

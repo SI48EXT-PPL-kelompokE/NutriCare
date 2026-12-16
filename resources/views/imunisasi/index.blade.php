@@ -5,7 +5,7 @@
 @section('content')
     <!-- Breadcrumb -->
     <div class="flex items-center gap-2 text-xs font-medium text-slate-400 mb-6">
-        <a href="#" class="hover:text-slate-600">KMS Digital</a>
+        <a href="{{ route('kms.index') }}" class="hover:text-slate-600">KMS Digital</a>
         <span>/</span>
         <span class="text-slate-700 font-semibold">Riwayat Imunisasi</span>
     </div>
@@ -18,12 +18,12 @@
 
     <!-- Tab Navigasi KMS Digital -->
     <div class="flex items-center gap-2 border-b border-slate-200 text-xs font-semibold text-slate-500 pb-px mb-6">
-        <span class="inline-flex items-center gap-2 px-4 py-2.5 rounded-t-xl text-slate-400 cursor-not-allowed">
-            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <a href="{{ route('kms.index') }}" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-t-xl text-slate-600 hover:text-slate-900 hover:bg-slate-50 transition-colors">
+            <svg class="w-4 h-4 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 12l3-3 3 3 4-4M8 21l4-4 4 4M3 4h18M4 4h16v12a1 1 0 01-1 1H5a1 1 0 01-1-1V4z"/>
             </svg>
             <span>Pengukuran</span>
-        </span>
+        </a>
 
         <a href="{{ route('imunisasi.index') }}" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-t-xl text-teal-700 font-bold border-b-2 border-teal-600 bg-white">
             <svg class="w-4 h-4 text-teal-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -32,13 +32,28 @@
             <span>Imunisasi (Aktif)</span>
         </a>
 
-        <span class="inline-flex items-center gap-2 px-4 py-2.5 rounded-t-xl text-slate-400 cursor-not-allowed">
+        <a href="{{ route('kependudukan.balita.index') }}" class="inline-flex min-h-11 items-center gap-2 rounded-t-xl px-4 py-2.5 text-slate-600 hover:bg-slate-50 hover:text-slate-900">
+            <span>Jadwal</span>
+        </a>
+
+        @can('access-vitamin', 'view')
+        <a href="{{ route('vitamin.index') }}" class="inline-flex min-h-11 items-center gap-2 rounded-t-xl px-4 py-2.5 text-slate-600 hover:bg-slate-50 hover:text-slate-900">
             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19.428 15.428a2 2 0 00-1.022-.547l-2.387-.477a6 6 0 00-3.86.517l-.318.158a6 6 0 01-3.86.517L6.05 15.21a2 2 0 00-1.806.547M8 4h8l-1 1v5.172a2 2 0 00.586 1.414l5 5c1.26 1.26.367 3.414-1.415 3.414H4.828c-1.782 0-2.674-2.154-1.414-3.414l5-5A2 2 0 009 10.172V5L8 4z"/>
             </svg>
             <span>Vitamin & Suplemen</span>
-        </span>
+        </a>
+        @endcan
     </div>
+
+    @if (request()->filled('balita_id'))
+        <div class="mb-6">
+            <a href="{{ route('balita.jadwal-imunisasi', request('balita_id')) }}"
+               class="inline-flex min-h-11 items-center rounded-lg bg-teal-50 px-4 text-sm font-semibold text-teal-800 hover:bg-teal-100">
+                Lihat jadwal lengkap
+            </a>
+        </div>
+    @endif
 
     <!-- Filter Bar -->
     <div class="bg-white p-4 rounded-xl border border-slate-200 mb-6">
@@ -116,6 +131,13 @@
                         <td class="px-4 py-3">
                             <div class="font-semibold text-sm text-slate-800">{{ $item->balita->name }}</div>
                             <div class="text-xs text-slate-500">{{ $item->balita->orangTua->name ?? '-' }}</div>
+                            @if(($jumlahTerlambat[$item->balita_id] ?? 0) > 0)
+                                <a href="{{ route('balita.jadwal-imunisasi', $item->balita_id) }}"
+                                   class="mt-1 inline-flex min-h-11 items-center gap-1 rounded-full bg-rose-100 px-3 text-xs font-semibold text-rose-800 hover:bg-rose-200">
+                                    <span aria-hidden="true">!</span>
+                                    {{ $jumlahTerlambat[$item->balita_id] }} dosis terlambat
+                                </a>
+                            @endif
                         </td>
                         <td class="px-4 py-3 text-sm text-slate-700">{{ $item->jenis_vaksin }}</td>
                         <td class="px-4 py-3 text-sm text-slate-700">

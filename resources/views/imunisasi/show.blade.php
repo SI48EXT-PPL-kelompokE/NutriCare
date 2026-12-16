@@ -18,6 +18,16 @@
         <p class="text-xs text-slate-500 mt-1">Informasi lengkap pemberian imunisasi</p>
     </div>
 
+    @if($jumlahTerlambat > 0)
+        <aside class="mb-6 flex flex-col gap-3 rounded-xl border border-rose-200 bg-rose-50 p-4 text-rose-950 sm:flex-row sm:items-center sm:justify-between" role="status">
+            <p class="text-sm font-semibold">Masih ada {{ $jumlahTerlambat }} dosis imunisasi terlambat yang belum tercatat.</p>
+            <a href="{{ route('balita.jadwal-imunisasi', $imunisasi->balita) }}"
+               class="inline-flex min-h-11 items-center justify-center rounded-lg bg-rose-700 px-4 text-sm font-semibold text-white hover:bg-rose-800">
+                Lihat Jadwal
+            </a>
+        </aside>
+    @endif
+
     <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
         <!-- Detail Imunisasi -->
         <div class="lg:col-span-2 bg-white rounded-xl border border-slate-200 overflow-hidden">

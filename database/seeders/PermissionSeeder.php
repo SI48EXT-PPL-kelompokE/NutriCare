@@ -21,7 +21,7 @@ class PermissionSeeder extends Seeder
             'paket_pmt' => ['Admin / Kepala Puskesmas' => [1,1,1,1], 'Kader Posyandu' => [1,0,0,0]],
             'stok_gudang' => ['Admin / Kepala Puskesmas' => [1,1,1,1], 'Kader Posyandu' => [1,1,1,0]],
             'artikel' => ['Admin / Kepala Puskesmas' => [1,1,1,1], 'Nakes / Bidan' => [1,1,1,0], 'Kader Posyandu' => [1,1,1,0], 'Warga / Orang Tua' => [1,0,0,0]],
-            'pengaduan' => ['Admin / Kepala Puskesmas' => [1,0,1,0], 'Warga / Orang Tua' => [0,1,0,0]],
+            'pengaduan' => ['Admin / Kepala Puskesmas' => [1,0,1,1], 'Warga / Orang Tua' => [0,1,0,0]],
             'dashboard' => ['Admin / Kepala Puskesmas' => [1,0,0,0]],
             'laporan' => ['Admin / Kepala Puskesmas' => [1,1,0,0]],
             
@@ -30,12 +30,12 @@ class PermissionSeeder extends Seeder
             'balita' => ['Nakes / Bidan' => [1,1,1,0], 'Kader Posyandu' => [1,1,1,0]],
             'kms' => ['Nakes / Bidan' => [1,1,1,0], 'Kader Posyandu' => [1,1,1,0], 'Warga / Orang Tua' => [1,0,0,0]],
             'imunisasi' => ['Nakes / Bidan' => [1,1,1,0], 'Kader Posyandu' => [1,1,0,0]],
-            'vitamin' => ['Nakes / Bidan' => [1,1,1,0], 'Kader Posyandu' => [1,1,0,0]],
+            'vitamin' => ['Nakes / Bidan' => [1,1,1,1], 'Kader Posyandu' => [1,1,1,1]],
             'konseling' => ['Nakes / Bidan' => [1,0,1,0], 'Warga / Orang Tua' => [0,1,0,0]],
-            'rujukan' => ['Nakes / Bidan' => [1,1,1,0]],
+            'rujukan' => ['Nakes / Bidan' => [1,1,1,1]],
             
-            // Kader Posyandu
-            'distribusi_pmt' => ['Kader Posyandu' => [1,1,1,0]],
+            // Kader Posyandu & Admin Logistik PMT
+            'distribusi_pmt' => ['Admin / Kepala Puskesmas' => [1,1,1,1], 'Kader Posyandu' => [1,1,1,1]],
             'jadwal' => ['Kader Posyandu' => [1,1,1,0], 'Warga / Orang Tua' => [1,0,0,0]],
             'presensi' => ['Kader Posyandu' => [1,1,0,0]],
             

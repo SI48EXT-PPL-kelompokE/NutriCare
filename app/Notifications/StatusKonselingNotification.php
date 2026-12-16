@@ -62,6 +62,7 @@ class StatusKonselingNotification extends Notification
             'pesan' => $this->pesan,
             'jadwal' => $this->sesiKonseling->jadwal ? Carbon::parse($this->sesiKonseling->jadwal)->format('Y-m-d H:i:s') : null,
             'nakes_name' => $this->sesiKonseling->nakes?->name,
+            'url' => route('konseling.show', $this->sesiKonseling->id, false),
             'timestamp' => now()->toIso8601String(),
         ];
     }

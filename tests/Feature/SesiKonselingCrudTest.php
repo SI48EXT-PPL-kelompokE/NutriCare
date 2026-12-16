@@ -134,7 +134,7 @@ class SesiKonselingCrudTest extends TestCase
 
         $response = $this->actingAs($this->resident($orangTua))->post(route('konseling.store'), $postData);
 
-        $response->assertRedirect(route('konseling.create'));
+        $response->assertRedirect(route('konseling.index'));
         $response->assertSessionHas('success');
 
         $sesi = SesiKonseling::where('orang_tua_id', $orangTua->id)
@@ -346,7 +346,7 @@ class SesiKonselingCrudTest extends TestCase
             'topik' => 'MPASI dan Pola Makan Sehat',
             'keluhan' => 'Anak kurang nafsu makan sayur dan buah',
         ]);
-        $responseStore->assertRedirect(route('konseling.create'));
+        $responseStore->assertRedirect(route('konseling.index'));
 
         Notification::assertSentTo(
             $orangTua,
@@ -395,5 +395,130 @@ class SesiKonselingCrudTest extends TestCase
 
         $sesi->refresh();
         $this->assertEquals('selesai', $sesi->status);
+    }
+
+    /**
+     * Memastikan warga hanya melihat sesi konseling keluarganya sendiri dan diblokir dari aksi nakes.
+     */
+    public function test_resident_can_view_only_own_counseling_sessions_and_is_blocked_from_staff_actions(): void
+    {
+        $familyA = OrangTua::factory()->create(['name' => 'Keluarga A Unik']);
+        $familyB = OrangTua::factory()->create(['name' => 'Keluarga B Terisolasi']);
+        $residentA = $this->resident($familyA);
+
+        $sesiA = SesiKonseling::create([
+            'orang_tua_id' => $familyA->id,
+            'topik' => 'MPASI dan Pola Makan Sehat',
+            'status' => 'diajukan',
+        ]);
+        $sesiB = SesiKonseling::create([
+            'orang_tua_id' => $familyB->id,
+            'topik' => 'Gizi Ibu Hamil',
+            'status' => 'diajukan',
+        ]);
+
+        $this->actingAs($residentA)
+            ->get(route('konseling.index'))
+            ->assertOk()
+            ->assertSee('Keluarga A Unik')
+            ->assertDontSee('Keluarga B Terisolasi');
+
+        $this->actingAs($residentA)
+            ->get(route('konseling.show', $sesiA->id))
+            ->assertOk()
+            ->assertDontSee('btnJadwalkanKonseling')
+            ->assertDontSee('btnSimpanHasilKonseling');
+
+        $this->actingAs($residentA)->get(route('konseling.show', $sesiB->id))->assertForbidden();
+        $this->actingAs($residentA)->patch(route('konseling.jadwalkan', $sesiA->id), [
+            'user_id' => $this->staff->id,
+            'jadwal' => now()->addDays(2)->format('Y-m-d\TH:i'),
+        ])->assertForbidden();
+        $this->actingAs($residentA)->delete(route('konseling.destroy', $sesiA->id))->assertForbidden();
+    }
+
+    /**
+     * KF-49: Memastikan perubahan status konseling tersimpan ke tabel notifications user orang tua dan bisa dibaca dari header.
+     */
+    public function test_status_transition_stores_database_notification_and_parent_can_mark_read(): void
+    {
+        $orangTua = OrangTua::factory()->create(['name' => 'Ibu Penerima Notif']);
+        $parentUser = $this->resident($orangTua);
+
+        $sesi = SesiKonseling::create([
+            'orang_tua_id' => $orangTua->id,
+            'topik' => 'Pencegahan Stunting',
+            'status' => 'diajukan',
+        ]);
+
+        $this->actingAs($this->staff)->patch(route('konseling.jadwalkan', $sesi->id), [
+            'user_id' => $this->staff->id,
+            'jadwal' => now()->addDays(3)->setHour(9)->setMinute(0)->format('Y-m-d\TH:i'),
+        ])->assertRedirect(route('konseling.show', $sesi->id));
+
+        $notif = $parentUser->fresh()->unreadNotifications()->first();
+        $this->assertNotNull($notif);
+        $this->assertSame('dijadwalkan', $notif->data['status']);
+
+        $this->actingAs($parentUser)
+            ->get(route('konseling.index'))
+            ->assertOk()
+            ->assertSee('id="headerNotifBadge"', false)
+            ->assertSee($notif->data['pesan']);
+
+        $this->actingAs($parentUser)
+            ->post(route('notifications.read', $notif->id))
+            ->assertRedirect(route('konseling.show', $sesi->id, false));
+
+        $this->assertNotNull($notif->fresh()->read_at);
+    }
+
+    /**
+     * KF-49: Memastikan badge tampil 9+, dropdown dibatasi 20 item terbaru, dan tandai semua dibaca membersihkan seluruh unread.
+     */
+    public function test_header_notification_badge_caps_at_9_plus_dropdown_shows_20_latest_and_read_all_works(): void
+    {
+        $orangTua = OrangTua::factory()->create(['name' => 'Ibu Banyak Notif']);
+        $parentUser = $this->resident($orangTua);
+
+        $sesi = SesiKonseling::create([
+            'orang_tua_id' => $orangTua->id,
+            'topik' => 'Pemantauan Gizi Berkala',
+            'status' => 'diajukan',
+        ]);
+
+        $baseTime = now()->subMinutes(30);
+        try {
+            for ($i = 1; $i <= 22; $i++) {
+                \Illuminate\Support\Carbon::setTestNow($baseTime->copy()->addMinutes($i));
+                $sesi->topik = sprintf('Topik Notifikasi %02d', $i);
+                $parentUser->notify(new StatusKonselingNotification($sesi, 'diajukan'));
+            }
+        } finally {
+            \Illuminate\Support\Carbon::setTestNow();
+        }
+
+        $response = $this->actingAs($parentUser)->get(route('konseling.index'));
+
+        $response->assertOk()
+            ->assertSee('9+')
+            ->assertSee('22 belum dibaca')
+            ->assertSee('Topik Notifikasi 22')
+            ->assertSee('Topik Notifikasi 03')
+            ->assertDontSee('Topik Notifikasi 01')
+            ->assertSee('Menampilkan 20 notifikasi terbaru.');
+
+        $this->actingAs($parentUser)
+            ->from(route('konseling.index'))
+            ->post(route('notifications.read-all'))
+            ->assertRedirect(route('konseling.index'));
+
+        $this->assertSame(0, $parentUser->fresh()->unreadNotifications()->count());
+
+        $this->actingAs($parentUser)
+            ->get(route('konseling.show', $sesi->id))
+            ->assertOk()
+            ->assertSee('Aktif Otomatis')
+            ->assertDontSee('btnRequestBrowserNotif');
     }
 }

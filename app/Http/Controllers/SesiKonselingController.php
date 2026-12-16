@@ -15,23 +15,30 @@ class SesiKonselingController extends Controller
      */
     public function index(Request $request)
     {
-        $query = SesiKonseling::with(['orangTua', 'nakes'])
+        $user = $request->user();
+        $isResident = ! $user->can('access-module', ['konseling', 'view']);
+
+        $baseScope = SesiKonseling::query()->visibleTo($user);
+
+        $sesiList = (clone $baseScope)
+            ->with(['orangTua', 'nakes'])
             ->status($request->query('status'))
             ->topik($request->query('topik'))
-            ->search($request->query('q'));
-
-        $sesiList = $query->orderBy('created_at', 'desc')->paginate(10)->withQueryString();
+            ->search($request->query('q'))
+            ->orderBy('created_at', 'desc')
+            ->paginate(10)
+            ->withQueryString();
 
         $stats = [
-            'total' => SesiKonseling::count(),
-            'diajukan' => SesiKonseling::where('status', 'diajukan')->count(),
-            'dijadwalkan' => SesiKonseling::where('status', 'dijadwalkan')->count(),
-            'selesai' => SesiKonseling::where('status', 'selesai')->count(),
+            'total' => (clone $baseScope)->count(),
+            'diajukan' => (clone $baseScope)->where('status', 'diajukan')->count(),
+            'dijadwalkan' => (clone $baseScope)->where('status', 'dijadwalkan')->count(),
+            'selesai' => (clone $baseScope)->where('status', 'selesai')->count(),
         ];
 
         $topikList = SesiKonseling::TOPIK_LIST;
 
-        return view('edukasi.konseling.index', compact('sesiList', 'stats', 'topikList'));
+        return view('edukasi.konseling.index', compact('sesiList', 'stats', 'topikList', 'isResident'));
     }
 
     /**
@@ -68,9 +75,9 @@ class SesiKonselingController extends Controller
             'hasil' => ! empty($validated['keluhan']) ? 'Keluhan awal: '.$validated['keluhan'] : null,
         ]);
 
-        $this->kirimNotifikasiStatus($sesi, 'diajukan');
+        $this->kirimNotifikasiStatus($sesi->fresh(['orangTua.user', 'orangTua.balita', 'nakes']), 'diajukan');
 
-        return redirect()->route('konseling.create')
+        return redirect()->route('konseling.index')
             ->with('success', 'Pengajuan sesi konseling gizi berhasil dikirim dan menunggu penjadwalan nakes.')
             ->with('status_notifikasi', 'Notifikasi status diajukan telah terkirim ke orang tua.');
     }
@@ -78,9 +85,16 @@ class SesiKonselingController extends Controller
     /**
      * Menampilkan detail sesi konseling dan formulir tindakan nakes.
      */
-    public function show($id)
+    public function show(Request $request, $id)
     {
         $sesi = SesiKonseling::with(['orangTua.balita', 'nakes'])->findOrFail($id);
+        $user = $request->user();
+
+        abort_unless(
+            $user->can('access-module', ['konseling', 'view'])
+            || ($user->orangTua && $sesi->orang_tua_id === $user->orangTua->id),
+            403
+        );
 
         $nakesList = User::whereHas('role', function ($q) {
             $q->where('name_role', 'like', '%Nakes%')

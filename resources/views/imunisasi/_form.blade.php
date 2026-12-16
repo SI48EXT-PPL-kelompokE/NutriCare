@@ -19,11 +19,22 @@
         <x-form.label for="jenis_vaksin" required>Jenis Vaksin</x-form.label>
         <x-form.select id="jenis_vaksin" name="jenis_vaksin" required>
             <option value="">-- Pilih Jenis Vaksin --</option>
-            @foreach($jenisVaksinList as $vaksin)
-                <option value="{{ $vaksin }}" {{ old('jenis_vaksin', $imunisasi->jenis_vaksin ?? '') == $vaksin ? 'selected' : '' }}>
-                    {{ $vaksin }}
-                </option>
+            @foreach($jenisVaksinGroups as $kelompok => $vaksinList)
+                <optgroup label="{{ $kelompok }}">
+                    @foreach($vaksinList as $vaksin)
+                        <option value="{{ $vaksin }}" @selected(old('jenis_vaksin', $jenisVaksinTerpilih ?? $imunisasi->jenis_vaksin ?? '') === $vaksin)>
+                            {{ $vaksin }}
+                        </option>
+                    @endforeach
+                </optgroup>
             @endforeach
+            @isset($imunisasi)
+                @if(!in_array($imunisasi->jenis_vaksin, \App\Services\ImunisasiScheduleService::jenisVaksin(), true))
+                    <option value="{{ $imunisasi->jenis_vaksin }}" @selected(old('jenis_vaksin', $imunisasi->jenis_vaksin) === $imunisasi->jenis_vaksin)>
+                        {{ $imunisasi->jenis_vaksin }} (label catatan lama)
+                    </option>
+                @endif
+            @endisset
         </x-form.select>
         <x-form.error name="jenis_vaksin" />
     </x-form.group>
@@ -35,7 +46,7 @@
             type="date" 
             id="tanggal" 
             name="tanggal" 
-            :value="old('tanggal', isset($imunisasi) ? $imunisasi->tanggal->format('Y-m-d') : '')"
+            :value="old('tanggal', isset($imunisasi) ? $imunisasi->tanggal->format('Y-m-d') : ($tanggalDefault ?? date('Y-m-d')))"
             max="{{ date('Y-m-d') }}"
             required />
         <x-form.error name="tanggal" />

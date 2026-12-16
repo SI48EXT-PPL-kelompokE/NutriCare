@@ -5,6 +5,9 @@ namespace Database\Factories;
 use App\Models\Balita;
 use App\Models\User;
 use App\Models\Imunisasi;
+use App\Http\Resources\BalitaResource;
+use App\Services\ImunisasiScheduleService;
+use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
 /**
@@ -23,9 +26,16 @@ class ImunisasiFactory extends Factory
     {
         $balita = Balita::inRandomOrder()->first() ?? Balita::factory()->create();
         
-        // Tanggal imunisasi: antara tanggal lahir balita dan hari ini
-        $tanggalLahir = $balita->birth_date;
-        $tanggalImunisasi = fake()->dateTimeBetween($tanggalLahir, 'now');
+        $usiaBulan = BalitaResource::calculateUsiaBulan($balita->birth_date);
+        $kandidat = collect(ImunisasiScheduleService::jadwal())
+            ->where('dosis_ke', 1)
+            ->filter(fn (array $item): bool => $item['usia_bulan'] <= $usiaBulan)
+            ->values();
+        $aturan = $kandidat->isNotEmpty()
+            ? $kandidat->random()
+            : ImunisasiScheduleService::jadwal()[0];
+        $tanggalImunisasi = CarbonImmutable::parse($balita->birth_date->format('Y-m-d'))
+            ->addMonthsNoOverflow($aturan['usia_bulan']);
 
         // Petugas: user dengan role nakes atau kader
         $petugas = User::whereHas('role', function($q) {
@@ -35,7 +45,7 @@ class ImunisasiFactory extends Factory
         return [
             'balita_id' => $balita->id,
             'user_id' => $petugas->id,
-            'jenis_vaksin' => fake()->randomElement(config('imunisasi.jenis_vaksin')),
+            'jenis_vaksin' => $aturan['label'],
             'tanggal' => $tanggalImunisasi,
             'no_batch' => fake()->optional(0.7)->regexify('BTC-[0-9]{8}'),
         ];

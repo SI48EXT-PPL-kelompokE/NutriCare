@@ -5,6 +5,8 @@ namespace App\Http\Requests;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 use App\Models\Balita;
+use App\Models\Imunisasi;
+use App\Services\ImunisasiScheduleService;
 
 class ImunisasiRequest extends FormRequest
 {
@@ -21,6 +23,14 @@ class ImunisasiRequest extends FormRequest
      */
     public function rules(): array
     {
+        $imunisasi = $this->route('imunisasi');
+        $labelLama = $imunisasi instanceof Imunisasi ? $imunisasi->jenis_vaksin : null;
+        $jenisVaksinValid = array_values(array_unique(array_merge(
+            ImunisasiScheduleService::jenisVaksin(),
+            array_keys(config('imunisasi.alias_legacy', [])),
+            $labelLama !== null ? [$labelLama] : []
+        )));
+
         return [
             'balita_id' => [
                 'required',
@@ -30,7 +40,7 @@ class ImunisasiRequest extends FormRequest
             'jenis_vaksin' => [
                 'required',
                 'string',
-                Rule::in(config('imunisasi.jenis_vaksin')),
+                Rule::in($jenisVaksinValid),
             ],
             'tanggal' => [
                 'required',

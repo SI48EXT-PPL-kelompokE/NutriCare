@@ -14,7 +14,9 @@
                 <span class="text-slate-600 font-semibold">Sesi Konseling Gizi</span>
             </nav>
             <h1 class="text-xl font-bold text-slate-900 tracking-tight">Sesi Konseling Gizi Balita</h1>
-            <p class="text-xs text-slate-500 mt-0.5">Kelola pengajuan konsultasi gizi keluarga balita, penetapan jadwal nakes, dan pencatatan hasil konsultasi.</p>
+            <p class="text-xs text-slate-500 mt-0.5">
+                {{ ($isResident ?? false) ? 'Pantau status pengajuan konsultasi gizi, jadwal tenaga kesehatan, dan hasil evaluasi balita Anda.' : 'Kelola pengajuan konsultasi gizi keluarga balita, penetapan jadwal nakes, dan pencatatan hasil konsultasi.' }}
+            </p>
         </div>
 
         <div class="flex items-center gap-2">
@@ -30,15 +32,6 @@
             @endcan
         </div>
     </div>
-
-    @if (session('success'))
-        <div class="p-4 bg-emerald-50 border border-emerald-200 rounded-2xl flex items-center gap-3 text-xs text-emerald-800">
-            <svg class="w-5 h-5 text-emerald-600 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/>
-            </svg>
-            <span class="font-medium">{{ session('success') }}</span>
-        </div>
-    @endif
 
     <!-- Kartu statistik status konseling -->
     <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
@@ -198,6 +191,7 @@
                                     <circle cx="12" cy="12" r="3"></circle>
                                 </svg>
                             </a>
+                            @can('access-module', ['konseling', 'delete'])
                             <form action="{{ route('konseling.destroy', $sesi->id) }}" method="POST" onsubmit="return confirm('Apakah Anda yakin ingin menghapus data sesi konseling ini?');" class="inline">
                                 @csrf
                                 @method('DELETE')
@@ -211,6 +205,7 @@
                                     </svg>
                                 </button>
                             </form>
+                            @endcan
                         </div>
                     </td>
                 </tr>

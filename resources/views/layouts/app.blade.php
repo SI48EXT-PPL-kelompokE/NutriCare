@@ -58,26 +58,165 @@
 
             <!-- Top Right Action Controls -->
             <div class="ml-auto flex items-center gap-4">
+                @can('access-module', ['laporan', 'create'])
                 <!-- Ekspor Dropdown Button -->
-                <button type="button" class="hidden sm:inline-flex items-center gap-2 px-3.5 py-2 bg-slate-50 hover:bg-slate-100 border border-slate-200 text-slate-700 text-xs font-bold rounded-xl transition-all">
-                    <svg class="w-4 h-4 text-slate-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/>
-                    </svg>
-                    <span>Ekspor</span>
-                    <svg class="w-3.5 h-3.5 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/>
-                    </svg>
-                </button>
-
-                <!-- Notification Bell -->
-                <div class="relative">
-                    <button type="button" class="p-2 text-slate-500 hover:text-slate-800 hover:bg-slate-100 rounded-xl transition-colors">
-                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"/>
+                <div class="relative hidden sm:block" x-data="{ exportOpen: false }" @click.outside="exportOpen = false">
+                    <button
+                        type="button"
+                        id="btnHeaderExport"
+                        @click="exportOpen = !exportOpen"
+                        :aria-expanded="exportOpen.toString()"
+                        class="inline-flex items-center gap-2 px-3.5 py-2 bg-slate-50 hover:bg-slate-100 border border-slate-200 text-slate-700 text-xs font-bold rounded-xl transition-all"
+                    >
+                        <svg class="w-4 h-4 text-slate-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/>
+                        </svg>
+                        <span>Ekspor</span>
+                        <svg class="w-3.5 h-3.5 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/>
                         </svg>
                     </button>
-                    <span class="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-rose-500"></span>
+
+                    <div
+                        x-show="exportOpen"
+                        x-cloak
+                        x-transition.opacity.duration.150ms
+                        id="headerExportDropdown"
+                        class="absolute right-0 mt-2 w-56 bg-white border border-slate-200 rounded-2xl shadow-xl overflow-hidden z-40 py-1.5"
+                    >
+                        <a
+                            href="{{ route('dashboard.export.pdf', request()->routeIs('dashboard') && request()->filled('periode') ? ['periode' => request()->query('periode')] : []) }}"
+                            id="linkHeaderExportPdf"
+                            class="flex items-center gap-2.5 px-4 py-2.5 text-xs font-semibold text-slate-700 hover:bg-teal-50 hover:text-teal-800 transition-colors"
+                        >
+                            <svg class="w-4 h-4 text-rose-600 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
+                            </svg>
+                            <span>Laporan Dashboard (PDF)</span>
+                        </a>
+                        <a
+                            href="{{ route('dashboard.export.excel', request()->routeIs('dashboard') && request()->filled('periode') ? ['periode' => request()->query('periode')] : []) }}"
+                            id="linkHeaderExportExcel"
+                            class="flex items-center gap-2.5 px-4 py-2.5 text-xs font-semibold text-slate-700 hover:bg-emerald-50 hover:text-emerald-800 transition-colors border-t border-slate-100"
+                        >
+                            <svg class="w-4 h-4 text-emerald-600 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 17v-6m3 6V7m3 10v-4m4 8H5a2 2 0 01-2-2V5a2 2 0 012-2h14a2 2 0 012 2v14a2 2 0 01-2 2z"/>
+                            </svg>
+                            <span>Laporan Dashboard (Excel)</span>
+                        </a>
+                    </div>
                 </div>
+                @endcan
+
+                <!-- Notification Bell -->
+                @auth
+                    @php
+                        try {
+                            $fetchedNotifications = auth()->user()->notifications()->latest()->take(21)->get();
+                            $hasMoreNotifications = $fetchedNotifications->count() > 20;
+                            $unreadNotifCount = $hasMoreNotifications
+                                ? auth()->user()->unreadNotifications()->count()
+                                : $fetchedNotifications->whereNull('read_at')->count();
+                            $headerNotifications = $fetchedNotifications->take(20);
+                        } catch (\Illuminate\Database\QueryException) {
+                            $unreadNotifCount = 0;
+                            $hasMoreNotifications = false;
+                            $headerNotifications = collect();
+                        }
+                    @endphp
+                    <div class="relative" x-data="{ open: false }" @click.outside="open = false">
+                        <button
+                            type="button"
+                            id="btnHeaderNotifications"
+                            @click="open = !open"
+                            :aria-expanded="open.toString()"
+                            aria-label="Notifikasi"
+                            class="relative p-2 text-slate-500 hover:text-slate-800 hover:bg-slate-100 rounded-xl transition-colors"
+                        >
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"/>
+                            </svg>
+                            @if ($unreadNotifCount > 0)
+                                <span
+                                    id="headerNotifBadge"
+                                    class="absolute -top-0.5 -right-0.5 min-w-[18px] h-[18px] px-1 rounded-full bg-rose-500 text-white text-[10px] font-bold flex items-center justify-center leading-none"
+                                >
+                                    {{ $unreadNotifCount > 9 ? '9+' : $unreadNotifCount }}
+                                </span>
+                            @endif
+                        </button>
+
+                        <div
+                            x-show="open"
+                            x-cloak
+                            x-transition.opacity.duration.150ms
+                            id="headerNotifDropdown"
+                            class="absolute right-0 mt-2 w-80 sm:w-96 bg-white border border-slate-200 rounded-2xl shadow-xl overflow-hidden z-40"
+                        >
+                            <div class="px-4 py-3 border-b border-slate-100 flex items-center justify-between gap-2 bg-slate-50/70">
+                                <div>
+                                    <span class="text-xs font-bold text-slate-900 block">Notifikasi</span>
+                                    <span class="text-[11px] text-slate-400">
+                                        {{ $unreadNotifCount > 0 ? $unreadNotifCount . ' belum dibaca' : 'Semua sudah dibaca' }}
+                                    </span>
+                                </div>
+                                @if ($unreadNotifCount > 0)
+                                    <form method="POST" action="{{ route('notifications.read-all') }}">
+                                        @csrf
+                                        <button type="submit" class="text-[11px] font-semibold text-teal-700 hover:text-teal-900">
+                                            Tandai semua dibaca
+                                        </button>
+                                    </form>
+                                @endif
+                            </div>
+
+                            <div class="max-h-80 overflow-y-auto divide-y divide-slate-100">
+                                @forelse ($headerNotifications as $notif)
+                                    @php
+                                        $isUnread = $notif->read_at === null;
+                                        $notifStatus = $notif->data['status'] ?? null;
+                                    @endphp
+                                    <form method="POST" action="{{ route('notifications.read', $notif->id) }}">
+                                        @csrf
+                                        <button
+                                            type="submit"
+                                            class="w-full text-left px-4 py-3 hover:bg-slate-50 transition-colors flex items-start gap-3 {{ $isUnread ? 'bg-teal-50/40' : '' }}"
+                                        >
+                                            <span class="w-2 h-2 rounded-full mt-1.5 shrink-0 {{ $isUnread ? 'bg-teal-600' : 'bg-slate-300' }}"></span>
+                                            <div class="min-w-0 flex-1 space-y-1">
+                                                <div class="flex items-center justify-between gap-2">
+                                                    <span class="text-[11px] font-bold text-slate-800 truncate">
+                                                        {{ $notif->data['topik'] ?? 'Pembaruan Status Konseling' }}
+                                                    </span>
+                                                    @if ($notifStatus)
+                                                        <span class="px-1.5 py-0.5 rounded text-[10px] font-semibold bg-slate-100 text-slate-600 shrink-0">
+                                                            {{ ucfirst($notifStatus) }}
+                                                        </span>
+                                                    @endif
+                                                </div>
+                                                <p class="text-[11px] text-slate-600 leading-relaxed">
+                                                    {{ $notif->data['pesan'] ?? 'Terdapat pembaruan status pada sesi konseling Anda.' }}
+                                                </p>
+                                                <span class="text-[10px] text-slate-400 block">
+                                                    {{ $notif->created_at?->diffForHumans() }}
+                                                </span>
+                                            </div>
+                                        </button>
+                                    </form>
+                                @empty
+                                    <div class="px-4 py-8 text-center text-xs text-slate-400">
+                                        Belum ada notifikasi untuk akun ini.
+                                    </div>
+                                @endforelse
+                            </div>
+                            @if ($hasMoreNotifications)
+                                <div class="px-4 py-2 text-center text-[11px] text-slate-400 bg-slate-50/70 border-t border-slate-100">
+                                    Menampilkan 20 notifikasi terbaru.
+                                </div>
+                            @endif
+                        </div>
+                    </div>
+                @endauth
 
                 <!-- User Profile Header -->
                 <div class="flex items-center gap-3 pl-2 border-l border-slate-200">
@@ -106,46 +245,72 @@
             @if (request()->routeIs('pmt.*'))
             <!-- Breadcrumbs (Sesuai Mockup) -->
             <div class="flex items-center gap-2 text-xs font-medium text-slate-400">
-                <a href="#" class="hover:text-slate-600">Data Posyandu</a>
-                <span>/</span>
-                <a href="#" class="hover:text-slate-600">Logistik & Farmasi</a>
-                <span>/</span>
-                <span class="text-slate-700 font-semibold">Logistik PMT</span>
+                <a href="{{ route('pmt.stok.index') }}" class="hover:text-slate-600">Logistik PMT</a>
+                <span>&gt;</span>
+                @if (request()->routeIs('pmt.stok.*'))
+                    <span class="text-slate-700 font-semibold">Stok Gudang</span>
+                @elseif (request()->routeIs('pmt.distribusi.*'))
+                    <span class="text-slate-700 font-semibold">Riwayat Distribusi</span>
+                @else
+                    <span class="text-slate-700 font-semibold">Master Paket</span>
+                @endif
             </div>
 
-            <!-- Header Section (Sesuai Mockup) -->
-            <div>
-                <h1 class="text-2xl font-extrabold text-slate-900 tracking-tight">Logistik PMT</h1>
-                <p class="text-xs text-slate-500 mt-1">Puskesmas Kecamatan Sukajadi - Gudang Farmasi & Distribusi Posyandu</p>
-            </div>
+                <!-- Header Section (Sesuai Mockup) -->
+                <div>
+                    <h1 class="text-2xl font-extrabold text-slate-900 tracking-tight">Logistik PMT</h1>
+                    <p class="text-xs text-slate-500 mt-1">Puskesmas Kecamatan Sukajadi &middot; Gudang Farmasi &amp; Distribusi Posyandu</p>
+                </div>
 
-            <!-- Subnavigation Tabs (Sesuai Mockup) -->
-            <div class="flex items-center gap-2 border-b border-slate-200 text-xs font-semibold text-slate-500 pb-px">
-                <!-- Tab Stok Gudang (Sprint 2) -->
-                <span class="inline-flex items-center gap-2 px-4 py-2.5 rounded-t-xl text-slate-400 cursor-not-allowed">
-                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10"/>
-                    </svg>
-                    <span>Stok Gudang</span>
-                </span>
+                <!-- Subnavigation Tabs (Sesuai Mockup) -->
+                <div class="flex items-center gap-2 border-b border-slate-200 text-xs font-semibold text-slate-500 pb-px overflow-x-auto">
+                    <!-- Tab Stok Gudang (PBI 9) -->
+                    @can('access-module', ['stok_gudang', 'view'])
+                    <a href="{{ route('pmt.stok.index') }}"
+                       class="inline-flex items-center gap-2 px-4 py-2.5 rounded-t-xl whitespace-nowrap transition-colors {{ request()->routeIs('pmt.stok.*') ? 'text-teal-700 font-bold border-b-2 border-teal-600 bg-white' : 'text-slate-500 hover:text-slate-800' }}">
+                        <svg class="w-4 h-4 {{ request()->routeIs('pmt.stok.*') ? 'text-teal-600' : 'text-slate-400' }}" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10"/>
+                        </svg>
+                        <span>{{ request()->routeIs('pmt.stok.*') ? 'Stok Gudang (Aktif)' : 'Stok Gudang' }}</span>
+                    </a>
+                    @else
+                    <span class="inline-flex items-center gap-2 px-4 py-2.5 rounded-t-xl text-slate-400 whitespace-nowrap">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10"/>
+                        </svg>
+                        <span>Stok Gudang</span>
+                    </span>
+                    @endcan
 
-                <!-- Tab Master Paket PMT (ACTIVE - PBI 8) -->
-                <a href="{{ route('pmt.paket.index') }}" 
-                   class="inline-flex items-center gap-2 px-4 py-2.5 rounded-t-xl text-teal-700 font-bold border-b-2 border-teal-600 bg-white transition-colors">
-                    <svg class="w-4 h-4 text-teal-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"/>
-                    </svg>
-                    <span>Master Paket (Aktif)</span>
-                </a>
+                    <!-- Tab Master Paket PMT (PBI 8) -->
+                    @can('access-module', ['paket_pmt', 'view'])
+                    <a href="{{ route('pmt.paket.index') }}" 
+                       class="inline-flex items-center gap-2 px-4 py-2.5 rounded-t-xl whitespace-nowrap transition-colors {{ request()->routeIs('pmt.paket.*') ? 'text-teal-700 font-bold border-b-2 border-teal-600 bg-white' : 'text-slate-500 hover:text-slate-800' }}">
+                        <svg class="w-4 h-4 {{ request()->routeIs('pmt.paket.*') ? 'text-teal-600' : 'text-slate-400' }}" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"/>
+                        </svg>
+                        <span>{{ request()->routeIs('pmt.paket.*') ? 'Master Paket (Aktif)' : 'Master Paket' }}</span>
+                    </a>
+                    @endcan
 
-                <!-- Tab Riwayat Distribusi (Sprint 3) -->
-                <span class="inline-flex items-center gap-2 px-4 py-2.5 rounded-t-xl text-slate-400 cursor-not-allowed">
-                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-3 7h3m-3 4h3m-6-4h.01M9 16h.01"/>
-                    </svg>
-                    <span>Riwayat Distribusi</span>
-                </span>
-            </div>
+                    <!-- Tab Riwayat Distribusi (PBI 10) -->
+                    @can('access-module', ['distribusi_pmt', 'view'])
+                    <a href="{{ route('pmt.distribusi.index') }}"
+                       class="inline-flex items-center gap-2 px-4 py-2.5 rounded-t-xl whitespace-nowrap transition-colors {{ request()->routeIs('pmt.distribusi.*') ? 'text-teal-700 font-bold border-b-2 border-teal-600 bg-white' : 'text-slate-500 hover:text-slate-800' }}">
+                        <svg class="w-4 h-4 {{ request()->routeIs('pmt.distribusi.*') ? 'text-teal-600' : 'text-slate-400' }}" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-3 7h3m-3 4h3m-6-4h.01M9 16h.01"/>
+                        </svg>
+                        <span>{{ request()->routeIs('pmt.distribusi.*') ? 'Riwayat Distribusi (Aktif)' : 'Riwayat Distribusi' }}</span>
+                    </a>
+                    @else
+                    <span class="inline-flex items-center gap-2 px-4 py-2.5 rounded-t-xl text-slate-400 whitespace-nowrap">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-3 7h3m-3 4h3m-6-4h.01M9 16h.01"/>
+                        </svg>
+                        <span>Riwayat Distribusi</span>
+                    </span>
+                    @endcan
+                </div>
             @endif
 
             <!-- Flash Notifications -->
