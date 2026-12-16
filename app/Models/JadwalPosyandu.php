@@ -33,6 +33,15 @@ class JadwalPosyandu extends Model
         ];
     }
 
+    public function getStatusAttribute($value): ?string
+    {
+        if ($value === 'aktif' && $this->date?->lt(today())) {
+            return 'selesai';
+        }
+
+        return $value;
+    }
+
     /**
      * Alias untuk kolom hour sebagai jam_mulai.
      */
@@ -75,7 +84,7 @@ class JadwalPosyandu extends Model
      */
     public function scopeAktif(Builder $query): Builder
     {
-        return $query->where('status', 'aktif');
+        return $query->where('status', 'aktif')->whereDate('date', '>=', today()->toDateString());
     }
 
     /**

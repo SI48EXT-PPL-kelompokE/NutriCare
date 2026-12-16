@@ -340,7 +340,7 @@
                                 </span>
                             @else
                                 <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-slate-200 text-slate-700">
-                                    Dibatalkan
+                                    {{ $item->status === 'selesai' ? 'Selesai' : 'Dibatalkan' }}
                                 </span>
                             @endif
                         </td>
@@ -461,7 +461,7 @@
                     button.setAttribute('aria-pressed', String(button.dataset.calendarView === view.type));
                 });
             },
-            eventClassNames: ({ event }) => event.extendedProps.status === 'dibatalkan'
+            eventClassNames: ({ event }) => event.extendedProps.status !== 'aktif'
                 ? ['posyandu-calendar__event--cancelled'] : [],
             eventDidMount: ({ el, event }) => {
                 el.title = event.title;
@@ -487,7 +487,7 @@
                 .then(data => {
                     noticeEl.hidden = true;
                     successCallback(data.map(event => {
-                        const cancelled = event.extendedProps.status === 'dibatalkan';
+                        const cancelled = event.extendedProps.status !== 'aktif';
 
                         return {
                             ...event,
@@ -522,7 +522,7 @@
                     badge.textContent = 'Jadwal Aktif';
                 } else {
                     badge.className = 'inline-flex items-center px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-slate-200 text-slate-700';
-                    badge.textContent = 'Dibatalkan';
+                    badge.textContent = props.status === 'selesai' ? 'Selesai' : 'Dibatalkan';
                 }
 
                 document.getElementById('modalDetailBtn').href = info.event.url;

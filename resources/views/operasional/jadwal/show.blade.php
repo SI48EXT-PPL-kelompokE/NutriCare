@@ -21,7 +21,7 @@
                 @if($jadwal->status === 'aktif')
                     <span class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800">Aktif</span>
                 @else
-                    <span class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-slate-200 text-slate-700">Dibatalkan</span>
+                    <span class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-slate-200 text-slate-700">{{ $jadwal->status === 'selesai' ? 'Selesai' : 'Dibatalkan' }}</span>
                 @endif
             </div>
             <h1 class="text-2xl font-extrabold text-[#0B1C30] tracking-tight mt-2">{{ $jadwal->judul }}</h1>
