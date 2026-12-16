@@ -13,7 +13,7 @@ class PresensiPolicy
      */
     public function before(?User $user, string $ability): ?bool
     {
-        if ($user && $user->role?->name_role === 'Admin / Kepala Puskesmas') {
+        if ($user && $user->active_status && $user->role?->name_role === 'Admin / Kepala Puskesmas') {
             return true;
         }
 
