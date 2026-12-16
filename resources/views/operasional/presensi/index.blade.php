@@ -68,7 +68,7 @@
 
     <!-- Session Info & Rekap Bar -->
     @if($rekap)
-    <div class="grid grid-cols-2 sm:grid-cols-4 gap-4">
+    <div id="presensi-summary" class="grid grid-cols-2 sm:grid-cols-4 gap-4">
         <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-xs">
             <span class="text-[11px] font-semibold text-[#6D7A77] uppercase tracking-wider block">Total Hadir</span>
             <span class="text-2xl font-black text-emerald-600 mt-1 block">{{ $rekap['hadir'] }}</span>
@@ -103,9 +103,9 @@
             </div>
 
             <!-- Scanner Box -->
-            <div class="relative overflow-hidden rounded-xl bg-slate-900 border border-slate-300 aspect-square flex flex-col items-center justify-center">
-                <div id="qr-reader" class="w-full h-full"></div>
-                <div id="scanner-placeholder" class="absolute inset-0 flex flex-col items-center justify-center p-6 text-center text-white bg-slate-900/90 space-y-3 z-10">
+            <div class="overflow-hidden rounded-xl bg-slate-900 border border-slate-300">
+                <div id="qr-reader" class="w-full"></div>
+                <div id="scanner-placeholder" class="flex aspect-video flex-col items-center justify-center p-4 text-center text-white space-y-3">
                     <div class="w-16 h-16 rounded-2xl bg-teal-600/30 border border-teal-500/50 flex items-center justify-center text-teal-400">
                         <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v1m6 11h2m-6 0h-2v4m0-11v3m0 0h.01M12 12h4.01M16 20h4M4 12h4m12 0h.01M5 8h2a1 1 0 001-1V5a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1zm12 0h2a1 1 0 001-1V5a1 1 0 00-1-1h-2a1 1 0 00-1 1v2a1 1 0 001 1zM5 20h2a1 1 0 001-1v-2a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1z"/>
@@ -115,18 +115,27 @@
                         <p class="text-xs font-bold">Kamera Belum Aktif</p>
                         <p class="text-[11px] text-slate-400 mt-1">Tekan tombol di bawah untuk menyalakan kamera pemindai QR.</p>
                     </div>
-                    <button type="button" id="btn-toggle-camera" onclick="toggleCamera()" class="px-4 py-2 bg-[#00685F] hover:bg-teal-700 text-white font-bold text-xs rounded-xl shadow-md transition-all">
-                        Aktifkan Kamera
-                    </button>
                 </div>
             </div>
+            <button type="button" id="btn-toggle-camera" onclick="toggleCamera()" class="px-4 py-2 bg-[#00685F] hover:bg-teal-700 text-white font-bold text-xs rounded-xl disabled:opacity-60">
+                Aktifkan Kamera
+            </button>
 
             <!-- Petunjuk Scan -->
             <div class="p-3 bg-slate-50 rounded-xl border border-slate-100 flex items-start gap-2.5 text-[11px] text-[#6D7A77]">
                 <svg class="w-4 h-4 text-[#00685F] shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
                 </svg>
-                <span>Arahkan kode QR yang tertera pada Kartu Identitas Balita ke area kamera hingga terdengar sinyal konfirmasi.</span>
+                <div class="space-y-1">
+                    <p>Posisikan seluruh QR Kartu Identitas Balita beserta tepi putihnya di dalam tampilan kamera. Jauhkan sedikit jika gambar buram atau terpotong.</p>
+                    @can('view-balita-identity')
+                        <p>
+                            <a href="{{ route('kependudukan.balita.index') }}" target="_blank" rel="noopener" class="font-semibold text-teal-800 underline underline-offset-2">Buka Data Balita</a>, cari nama balita, lalu klik <strong>QR</strong> di kolom <strong>QR Identitas</strong>.
+                        </p>
+                    @else
+                        <p>Jika kartu belum tersedia, minta petugas yang memiliki akses Data Balita untuk menampilkan atau mencetak QR identitas.</p>
+                    @endcan
+                </div>
             </div>
         </div>
 
@@ -161,7 +170,7 @@
                             <!-- Injected by JS -->
                         </div>
 
-                        <div class="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-3">
+                        <div id="scan-identity" class="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-3">
                             <div class="flex items-center justify-between">
                                 <div>
                                     <span class="text-[10px] uppercase font-bold text-[#6D7A77] tracking-wider block">Nama Balita</span>
@@ -204,7 +213,8 @@
     </div>
 
     <!-- Tabel Kehadiran Hari Ini -->
-    <div class="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
+    <p id="presensi-refresh-status" role="status" class="text-xs text-slate-600" hidden></p>
+    <div id="presensi-list" class="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
         <div class="p-6 border-b border-slate-100 flex flex-col md:flex-row md:items-center justify-between gap-4">
             <div>
                 <h2 class="text-base font-extrabold text-[#0B1C30]">Daftar Kehadiran Hari Ini</h2>
@@ -319,6 +329,8 @@
 let html5QrCode = null;
 let isCameraActive = false;
 let isProcessing = false;
+let lastSuccessfulQr = null;
+let lastFailedScan = null;
 const currentJadwalId = {{ $selectedJadwalId ?? 'null' }};
 
 function toggleCamera() {
@@ -335,7 +347,6 @@ function toggleCamera() {
 }
 
 function startCamera() {
-    const readerElement = document.getElementById('qr-reader');
     const placeholder = document.getElementById('scanner-placeholder');
     const statusText = document.getElementById('camera-status');
     const btnToggle = document.getElementById('btn-toggle-camera');
@@ -344,16 +355,14 @@ function startCamera() {
         html5QrCode = new Html5Qrcode("qr-reader");
     }
 
+    btnToggle.disabled = true;
     placeholder.classList.add('hidden');
     statusText.innerText = 'Menghubungkan Kamera...';
     statusText.className = 'text-[11px] font-semibold px-2.5 py-1 rounded-full bg-amber-100 text-amber-700';
 
     html5QrCode.start(
         { facingMode: "environment" },
-        {
-            fps: 10,
-            qrbox: { width: 250, height: 250 }
-        },
+        { fps: 10 },
         (decodedText, decodedResult) => {
             onScanSuccess(decodedText);
         },
@@ -371,23 +380,34 @@ function startCamera() {
         statusText.innerText = 'Kamera Gagal / Izin Ditolak';
         statusText.className = 'text-[11px] font-semibold px-2.5 py-1 rounded-full bg-rose-100 text-rose-700';
         alert('Gagal mengakses kamera. Pastikan izin kamera telah diberikan di peramban Anda.');
+    }).finally(() => {
+        btnToggle.disabled = false;
     });
 }
 
 function stopCamera() {
     if (html5QrCode && isCameraActive) {
+        const btnToggle = document.getElementById('btn-toggle-camera');
+        btnToggle.disabled = true;
         html5QrCode.stop().then(() => {
             isCameraActive = false;
+            lastSuccessfulQr = null;
+            lastFailedScan = null;
             document.getElementById('scanner-placeholder').classList.remove('hidden');
             document.getElementById('camera-status').innerText = 'Kamera Dimatikan';
             document.getElementById('camera-status').className = 'text-[11px] font-semibold px-2.5 py-1 rounded-full bg-slate-100 text-slate-600';
-            document.getElementById('btn-toggle-camera').innerText = 'Aktifkan Kamera';
-        }).catch(err => console.error(err));
+            btnToggle.innerText = 'Aktifkan Kamera';
+        }).catch(err => console.error(err)).finally(() => {
+            btnToggle.disabled = false;
+        });
     }
 }
 
 function onScanSuccess(decodedText) {
-    if (isProcessing) return;
+    const qrCode = decodedText.trim();
+    if (isProcessing || qrCode === lastSuccessfulQr) return;
+    if (lastFailedScan?.code === qrCode && Date.now() < lastFailedScan.retryAfter) return;
+
     isProcessing = true;
 
     // Send check-in request to backend
@@ -400,7 +420,7 @@ function onScanSuccess(decodedText) {
         },
         body: JSON.stringify({
             jadwal_id: currentJadwalId,
-            qr_code: decodedText
+            qr_code: qrCode
         })
     })
     .then(async response => {
@@ -411,33 +431,63 @@ function onScanSuccess(decodedText) {
         return data;
     })
     .then(data => {
-        displayScanResult(data, true);
+        lastSuccessfulQr = qrCode;
+        lastFailedScan = null;
+        displayScanResult(data);
+        return refreshAttendance();
     })
     .catch(error => {
+        lastFailedScan = { code: qrCode, retryAfter: Date.now() + 2000 };
         displayScanError(error.message);
     })
     .finally(() => {
-        setTimeout(() => {
-            isProcessing = false;
-        }, 2000); // 2 second pause before next scan
+        isProcessing = false;
     });
 }
 
-function displayScanResult(data, isSuccess) {
+async function refreshAttendance() {
+    const status = document.getElementById('presensi-refresh-status');
+    const url = new URL(window.location.href);
+    url.searchParams.set('jadwal_id', currentJadwalId);
+    url.searchParams.delete('page');
+
+    try {
+        const response = await fetch(url, {
+            headers: { 'Accept': 'text/html' },
+            cache: 'no-store'
+        });
+        if (!response.ok || response.redirected) throw new Error('Daftar belum dapat diperbarui.');
+
+        const page = new DOMParser().parseFromString(await response.text(), 'text/html');
+        const list = page.getElementById('presensi-list');
+        const summary = page.getElementById('presensi-summary');
+        if (!list || !summary) throw new Error('Daftar belum dapat diperbarui.');
+
+        document.getElementById('presensi-list').replaceWith(list);
+        document.getElementById('presensi-summary').replaceWith(summary);
+        status.hidden = true;
+    } catch (error) {
+        status.textContent = 'Check-in telah tercatat. Muat ulang halaman untuk melihat daftar terbaru.';
+        status.hidden = false;
+    }
+}
+
+function displayScanResult(data) {
     document.getElementById('state-waiting').classList.add('hidden');
     document.getElementById('state-result').classList.remove('hidden');
+    document.getElementById('scan-identity').classList.toggle('hidden', !data.balita);
 
     const alertBox = document.getElementById('result-alert');
     const badge = document.getElementById('scan-badge');
 
     if (data.status === 'already_checked_in') {
         alertBox.className = 'p-3.5 rounded-xl border text-xs font-semibold flex items-center gap-2.5 bg-amber-50 border-amber-200 text-amber-800';
-        alertBox.innerHTML = `<span>⚠️ ${data.message}</span>`;
+        alertBox.textContent = data.message;
         badge.className = 'text-[10px] font-bold px-2 py-0.5 rounded-md bg-amber-100 text-amber-700 uppercase tracking-wider';
         badge.innerText = 'Sudah Hadir';
     } else {
         alertBox.className = 'p-3.5 rounded-xl border text-xs font-semibold flex items-center gap-2.5 bg-emerald-50 border-emerald-200 text-emerald-800';
-        alertBox.innerHTML = `<span>✓ ${data.message}</span>`;
+        alertBox.textContent = data.message;
         badge.className = 'text-[10px] font-bold px-2 py-0.5 rounded-md bg-emerald-100 text-emerald-700 uppercase tracking-wider';
         badge.innerText = 'Check-in Berhasil';
     }
@@ -455,12 +505,13 @@ function displayScanResult(data, isSuccess) {
 function displayScanError(message) {
     document.getElementById('state-waiting').classList.add('hidden');
     document.getElementById('state-result').classList.remove('hidden');
+    document.getElementById('scan-identity').classList.add('hidden');
 
     const alertBox = document.getElementById('result-alert');
     const badge = document.getElementById('scan-badge');
 
     alertBox.className = 'p-3.5 rounded-xl border text-xs font-semibold flex items-center gap-2.5 bg-rose-50 border-rose-200 text-rose-800';
-    alertBox.innerHTML = `<span>✕ ${message}</span>`;
+    alertBox.textContent = message;
     badge.className = 'text-[10px] font-bold px-2 py-0.5 rounded-md bg-rose-100 text-rose-700 uppercase tracking-wider';
     badge.innerText = 'Check-in Ditolak';
 }
