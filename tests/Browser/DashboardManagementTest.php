@@ -64,7 +64,7 @@ class DashboardManagementTest extends DuskTestCase
     }
 
     /**
-     * SCRUM-195 [KF-54]: Memastikan tombol Ekspor PDF di Dashboard dan header sinkron dengan periode aktif.
+     * SCRUM-195 [KF-54]: Memastikan tombol Ekspor PDF di Dashboard sinkron dengan periode aktif dan dropdown header tidak ditampilkan.
      */
     public function test_admin_can_view_pdf_export_links_matching_selected_period(): void
     {
@@ -73,12 +73,9 @@ class DashboardManagementTest extends DuskTestCase
         $this->browse(function (Browser $browser) use ($admin) {
             $browser->loginAs($admin)
                 ->visit('/dashboard')
+                ->assertMissing('#btnHeaderExport')
                 ->assertPresent('#btnExportDashboardPdf')
-                ->assertSeeIn('#btnExportDashboardPdf', 'Ekspor PDF')
-                ->click('#btnHeaderExport')
-                ->waitFor('#headerExportDropdown', 5)
-                ->assertVisible('#linkHeaderExportPdf')
-                ->assertSeeIn('#linkHeaderExportPdf', 'Laporan Dashboard (PDF)');
+                ->assertSeeIn('#btnExportDashboardPdf', 'Ekspor PDF');
 
             $secondOptionValue = $browser->script(
                 'return document.querySelectorAll("#periode option")[1]?.value ?? null;'
@@ -87,16 +84,13 @@ class DashboardManagementTest extends DuskTestCase
             if ($secondOptionValue) {
                 $browser->select('#periode', $secondOptionValue)
                     ->waitUntil('window.location.search.includes("periode=")', 5)
-                    ->assertAttributeContains('#btnExportDashboardPdf', 'href', "periode={$secondOptionValue}")
-                    ->click('#btnHeaderExport')
-                    ->waitFor('#headerExportDropdown', 5)
-                    ->assertAttributeContains('#linkHeaderExportPdf', 'href', "periode={$secondOptionValue}");
+                    ->assertAttributeContains('#btnExportDashboardPdf', 'href', "periode={$secondOptionValue}");
             }
         });
     }
 
     /**
-     * SCRUM-198 [KF-55]: Memastikan tombol Ekspor Excel di Dashboard dan header sinkron dengan periode aktif.
+     * SCRUM-198 [KF-55]: Memastikan tombol Ekspor Excel di Dashboard sinkron dengan periode aktif.
      */
     public function test_admin_can_view_excel_export_links_matching_selected_period(): void
     {
@@ -105,12 +99,9 @@ class DashboardManagementTest extends DuskTestCase
         $this->browse(function (Browser $browser) use ($admin) {
             $browser->loginAs($admin)
                 ->visit('/dashboard')
+                ->assertMissing('#btnHeaderExport')
                 ->assertPresent('#btnExportDashboardExcel')
-                ->assertSeeIn('#btnExportDashboardExcel', 'Ekspor Excel')
-                ->click('#btnHeaderExport')
-                ->waitFor('#headerExportDropdown', 5)
-                ->assertVisible('#linkHeaderExportExcel')
-                ->assertSeeIn('#linkHeaderExportExcel', 'Laporan Dashboard (Excel)');
+                ->assertSeeIn('#btnExportDashboardExcel', 'Ekspor Excel');
 
             $secondOptionValue = $browser->script(
                 'return document.querySelectorAll("#periode option")[1]?.value ?? null;'
@@ -119,10 +110,7 @@ class DashboardManagementTest extends DuskTestCase
             if ($secondOptionValue) {
                 $browser->select('#periode', $secondOptionValue)
                     ->waitUntil('window.location.search.includes("periode=")', 5)
-                    ->assertAttributeContains('#btnExportDashboardExcel', 'href', "periode={$secondOptionValue}")
-                    ->click('#btnHeaderExport')
-                    ->waitFor('#headerExportDropdown', 5)
-                    ->assertAttributeContains('#linkHeaderExportExcel', 'href', "periode={$secondOptionValue}");
+                    ->assertAttributeContains('#btnExportDashboardExcel', 'href', "periode={$secondOptionValue}");
             }
         });
     }
