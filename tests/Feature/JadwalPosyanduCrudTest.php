@@ -243,6 +243,69 @@ class JadwalPosyanduCrudTest extends TestCase
         ]);
     }
 
+    public function test_update_quota_counts_confirmed_reservations_but_excludes_cancelled_ones(): void
+    {
+        $jadwal = JadwalPosyandu::factory()->create([
+            'user_id' => $this->nakes->id,
+            'date' => now()->addWeek()->toDateString(),
+            'kuota_jadwal' => 4,
+        ]);
+
+        Reservasi::factory()->count(2)->create([
+            'jadwal_id' => $jadwal->id,
+            'status' => 'dikonfirmasi',
+        ]);
+        Reservasi::factory()->dibatalkan()->create(['jadwal_id' => $jadwal->id]);
+
+        $this->actingAs($this->kader)
+            ->putJson(route('jadwal.update', $jadwal), ['kuota_jadwal' => 1])
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors(['kuota_jadwal']);
+
+        $this->assertSame(4, $jadwal->fresh()->kuota_jadwal);
+
+        $this->actingAs($this->kader)
+            ->putJson(route('jadwal.update', $jadwal), ['kuota_jadwal' => 2])
+            ->assertOk();
+
+        $this->assertSame(2, $jadwal->fresh()->kuota_jadwal);
+    }
+
+    public function test_update_quota_rejects_two_reservations_plus_one_walk_in(): void
+    {
+        $jadwal = JadwalPosyandu::factory()->create([
+            'user_id' => $this->nakes->id,
+            'date' => now()->addWeek()->toDateString(),
+            'kuota_jadwal' => 30,
+        ]);
+        $reservasi = Reservasi::factory()->count(2)->create([
+            'jadwal_id' => $jadwal->id,
+            'status' => 'selesai',
+        ]);
+
+        foreach ($reservasi as $peserta) {
+            Presensi::factory()->create([
+                'jadwal_id' => $jadwal->id,
+                'balita_id' => $peserta->balita_id,
+                'presence_status' => 'hadir',
+            ]);
+        }
+        Presensi::factory()->create(['jadwal_id' => $jadwal->id, 'presence_status' => 'hadir']);
+
+        $this->actingAs($this->kader)
+            ->putJson(route('jadwal.update', $jadwal), ['kuota_jadwal' => 2])
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors(['kuota_jadwal']);
+
+        $this->assertSame(30, $jadwal->fresh()->kuota_jadwal);
+
+        $this->actingAs($this->kader)
+            ->putJson(route('jadwal.update', $jadwal), ['kuota_jadwal' => 3])
+            ->assertOk();
+
+        $this->assertSame(3, $jadwal->fresh()->kuota_jadwal);
+    }
+
     public function test_calendar_feed_endpoint_returns_json_events(): void
     {
         JadwalPosyandu::create([

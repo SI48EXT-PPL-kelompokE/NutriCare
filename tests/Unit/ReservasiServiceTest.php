@@ -5,6 +5,7 @@ namespace Tests\Unit;
 use App\Models\Balita;
 use App\Models\JadwalPosyandu;
 use App\Models\OrangTua;
+use App\Models\Presensi;
 use App\Models\Reservasi;
 use App\Models\Role;
 use App\Models\User;
@@ -68,6 +69,31 @@ class ReservasiServiceTest extends TestCase
             'jadwal_id' => $jadwal->id,
             'status' => 'dikonfirmasi',
         ]);
+
+        $wargaRole = Role::where('name_role', 'Warga / Orang Tua')->first();
+        $user = User::factory()->create(['role_id' => $wargaRole->id]);
+        $orangTua = OrangTua::factory()->create(['user_id' => $user->id]);
+        $balita = Balita::factory()->create(['orang_tua_id' => $orangTua->id]);
+
+        $this->expectException(ValidationException::class);
+        $this->service->createReservasi([
+            'jadwal_id' => $jadwal->id,
+            'balita_id' => $balita->id,
+        ], $user);
+    }
+
+    public function test_walk_in_attendance_uses_a_quota_slot(): void
+    {
+        $jadwal = JadwalPosyandu::factory()->create([
+            'date' => now()->addDays(3)->toDateString(),
+            'kuota_jadwal' => 2,
+            'status' => 'aktif',
+        ]);
+        Reservasi::factory()->create(['jadwal_id' => $jadwal->id, 'status' => 'dikonfirmasi']);
+        Presensi::factory()->create(['jadwal_id' => $jadwal->id, 'presence_status' => 'hadir']);
+
+        $this->assertSame(2, $jadwal->occupiedSlots());
+        $this->assertSame(0, $jadwal->sisa_kuota);
 
         $wargaRole = Role::where('name_role', 'Warga / Orang Tua')->first();
         $user = User::factory()->create(['role_id' => $wargaRole->id]);

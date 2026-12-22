@@ -128,15 +128,13 @@ class JadwalPosyanduService
             /** @var JadwalPosyandu $lockedJadwal */
             $lockedJadwal = JadwalPosyandu::where('id', $jadwal->id)->lockForUpdate()->firstOrFail();
 
-            // 3. Proteksi kuota: Penurunan kuota tidak boleh kurang dari jumlah reservasi aktif
+            // 3. Proteksi kuota: reservasi aktif dan kehadiran langsung memakai slot
             if (isset($data['kuota_jadwal'])) {
-                $activeReservations = $lockedJadwal->reservasi()
-                    ->whereIn('status', ['menunggu', 'disetujui'])
-                    ->count();
+                $occupiedSlots = $lockedJadwal->occupiedSlots();
 
-                if ((int) $data['kuota_jadwal'] < $activeReservations) {
+                if ((int) $data['kuota_jadwal'] < $occupiedSlots) {
                     throw ValidationException::withMessages([
-                        'kuota_jadwal' => "Kuota tidak dapat diturunkan menjadi {$data['kuota_jadwal']} karena sudah terdapat {$activeReservations} reservasi aktif.",
+                        'kuota_jadwal' => "Kuota tidak dapat diturunkan menjadi {$data['kuota_jadwal']} karena sudah terdapat {$occupiedSlots} balita terdaftar atau hadir.",
                     ]);
                 }
             }

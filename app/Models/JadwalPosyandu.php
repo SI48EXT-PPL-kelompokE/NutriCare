@@ -132,12 +132,28 @@ class JadwalPosyandu extends Model
     }
 
     /**
-     * Hitung sisa kuota reservasi aktif.
+     * Hitung slot yang terpakai oleh reservasi aktif dan balita yang hadir langsung.
+     */
+    public function occupiedSlots(): int
+    {
+        $activeReservations = $this->reservasi()->where('status', '!=', 'dibatalkan');
+        $walkIns = $this->presensi()
+            ->where('presence_status', 'hadir')
+            ->whereNotIn('balita_id', $this->reservasi()
+                ->select('balita_id')
+                ->where('status', '!=', 'dibatalkan'))
+            ->distinct()
+            ->count('balita_id');
+
+        return $activeReservations->count() + $walkIns;
+    }
+
+    /**
+     * Hitung sisa kuota setelah reservasi dan kedatangan langsung.
      */
     public function getSisaKuotaAttribute(): int
     {
-        $terpakai = $this->reservasi()->where('status', '!=', 'dibatalkan')->count();
-        return max(0, $this->kuota_jadwal - $terpakai);
+        return max(0, $this->kuota_jadwal - $this->occupiedSlots());
     }
 
     /**

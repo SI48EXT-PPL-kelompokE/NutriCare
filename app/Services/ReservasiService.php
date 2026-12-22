@@ -88,10 +88,7 @@ class ReservasiService
             }
 
             // Hitung kuota terpakai di bawah pessimistic lock
-            $activeCount = Reservasi::where('jadwal_id', $jadwal->id)
-                ->where('status', '!=', 'dibatalkan')
-                ->lockForUpdate()
-                ->count();
+            $activeCount = $jadwal->occupiedSlots();
 
             if ($activeCount >= $jadwal->kuota_jadwal) {
                 throw ValidationException::withMessages([
@@ -169,10 +166,7 @@ class ReservasiService
             }
 
             // Cek kuota jadwal tujuan
-            $newActiveCount = Reservasi::where('jadwal_id', $newJadwalId)
-                ->where('status', '!=', 'dibatalkan')
-                ->lockForUpdate()
-                ->count();
+            $newActiveCount = $newJadwal->occupiedSlots();
 
             if ($newActiveCount >= $newJadwal->kuota_jadwal) {
                 throw ValidationException::withMessages([
