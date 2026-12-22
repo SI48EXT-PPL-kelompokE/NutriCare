@@ -213,9 +213,9 @@
             <p class="text-xs text-[#6D7A77] mt-1">Kelola kalender kegiatan, alokasi tenaga kesehatan penanggung jawab, dan kuota pengunjung posyandu.</p>
         </div>
 
-        <div class="flex items-center gap-3">
+        <div class="flex shrink-0 items-center gap-3">
             @can('create', App\Models\JadwalPosyandu::class)
-            <a href="{{ route('jadwal.create') }}" class="inline-flex items-center gap-2 rounded-full bg-[#008f82] px-5 text-sm font-semibold text-white hover:bg-[#00776d] transition-colors" style="min-height: 2.625rem">
+            <a href="{{ route('jadwal.create') }}" class="inline-flex min-h-[2.625rem] items-center justify-center gap-2 whitespace-nowrap rounded-full bg-teal-700 px-5 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-teal-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700">
                 <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/>
                 </svg>
