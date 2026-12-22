@@ -56,6 +56,27 @@ class ReservasiServiceTest extends TestCase
         $this->assertNotNull($reservasi->batas_reschedule);
     }
 
+    public function test_create_reservasi_rejects_session_that_has_started_today(): void
+    {
+        $this->travelTo(now()->startOfDay()->setTime(10, 1));
+        $jadwal = JadwalPosyandu::factory()->create([
+            'date' => now()->toDateString(),
+            'hour' => '10:00:00',
+            'jam_selesai' => '12:00:00',
+            'status' => 'aktif',
+        ]);
+        $user = User::factory()->create(['role_id' => Role::where('name_role', 'Warga / Orang Tua')->first()->id]);
+        $orangTua = OrangTua::factory()->create(['user_id' => $user->id]);
+        $balita = Balita::factory()->create(['orang_tua_id' => $orangTua->id]);
+
+        try {
+            $this->service->createReservasi(['jadwal_id' => $jadwal->id, 'balita_id' => $balita->id], $user);
+            $this->fail('Sesi yang sudah dimulai seharusnya tidak bisa dipesan.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('jadwal_id', $exception->errors());
+        }
+    }
+
     public function test_create_reservasi_throws_when_quota_full(): void
     {
         $jadwal = JadwalPosyandu::factory()->create([
@@ -185,6 +206,37 @@ class ReservasiServiceTest extends TestCase
             'id' => $reservasi->id,
             'jadwal_id' => $jadwalTujuan->id,
         ]);
+        $this->assertEquals($this->service->calculateBatasReschedule($jadwalTujuan), $updated->batas_reschedule);
+    }
+
+    public function test_reschedule_rejects_target_session_that_has_started_today(): void
+    {
+        $this->travelTo(now()->startOfDay()->setTime(10, 1));
+        $jadwalAwal = JadwalPosyandu::factory()->create([
+            'date' => now()->addDays(2)->toDateString(),
+            'hour' => '10:00:00',
+            'jam_selesai' => '12:00:00',
+            'status' => 'aktif',
+        ]);
+        $jadwalTujuan = JadwalPosyandu::factory()->create([
+            'date' => now()->toDateString(),
+            'hour' => '10:00:00',
+            'jam_selesai' => '12:00:00',
+            'status' => 'aktif',
+        ]);
+        $reservasi = Reservasi::factory()->create([
+            'jadwal_id' => $jadwalAwal->id,
+            'status' => 'dikonfirmasi',
+            'batas_reschedule' => now()->addDay(),
+        ]);
+
+        try {
+            $this->service->reschedule($reservasi, $jadwalTujuan->id);
+            $this->fail('Sesi tujuan yang sudah dimulai seharusnya ditolak.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('new_jadwal_id', $exception->errors());
+            $this->assertSame($jadwalAwal->id, $reservasi->fresh()->jadwal_id);
+        }
     }
 
     public function test_reschedule_fails_when_target_schedule_is_full_and_leaves_original_intact(): void
