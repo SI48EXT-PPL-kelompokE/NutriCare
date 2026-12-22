@@ -2,6 +2,16 @@
 
 @section('title', 'Surat Rujukan & Rekomendasi Klinis')
 
+@push('styles')
+<style>
+    .rujukan-status { display: inline-flex; align-items: center; min-height: 1.75rem; padding: .25rem .7rem; border: 1px solid; border-radius: 999px; font-size: .75rem; font-weight: 600; line-height: 1.35; }
+    .rujukan-status--danger { border-color: #fecdd3; background: #fff1f2; color: #be123c; }
+    .rujukan-status--warning { border-color: #fde68a; background: #fffbeb; color: #b45309; }
+    .rujukan-status--info { border-color: #bfdbfe; background: #eff6ff; color: #1d4ed8; }
+    .rujukan-status--success { border-color: #86efac; background: #ecfdf5; color: #047857; }
+</style>
+@endpush
+
 @section('content')
 <div class="space-y-6">
     <!-- Breadcrumbs -->
@@ -20,7 +30,7 @@
 
         @can('create', App\Models\SuratRujukan::class)
         <div class="flex items-center gap-3">
-            <a href="{{ route('rujukan.create') }}" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#00685F] text-white text-xs font-bold hover:bg-[#00524B] shadow-xs transition-colors">
+            <a href="{{ route('rujukan.create') }}" class="inline-flex items-center gap-2 rounded-xl bg-teal-600 px-4 py-2.5 text-xs font-bold text-white shadow-sm transition-all hover:bg-teal-700 hover:shadow-md">
                 <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/>
                 </svg>
@@ -87,8 +97,9 @@
                 </div>
                 <p class="text-xs text-slate-500 mt-1">Daftar balita terindikasi gizi buruk atau z-score kritis pada pemantauan KMS terakhir yang belum memiliki rujukan aktif.</p>
             </div>
-            <span class="px-3 py-1 rounded-full text-xs font-bold {{ $saranRujukan->count() > 0 ? 'bg-amber-100 text-amber-800' : 'bg-slate-100 text-slate-600' }}">
-                {{ $saranRujukan->count() }} Balita Perlu Ditindaklanjuti
+            <span class="inline-flex items-center gap-2 rounded-full border px-3 py-1.5 text-xs font-semibold {{ $saranRujukan->count() > 0 ? 'border-amber-200 bg-amber-50 text-amber-800' : 'border-slate-200 bg-slate-50 text-slate-600' }}">
+                <span class="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-white px-1 text-[11px]">{{ $saranRujukan->count() }}</span>
+                <span>Perlu ditindaklanjuti</span>
             </span>
         </div>
 
@@ -145,7 +156,7 @@
                                     <span class="text-slate-600">{{ $lastKms?->tinggi_badan ?? '-' }} cm</span>
                                 </td>
                                 <td class="py-3 px-3">
-                                    <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-rose-100 text-rose-800 border border-rose-200">
+                                    <span class="rujukan-status {{ $lastKms?->status_gizi?->tone() === 'danger' ? 'rujukan-status--danger' : 'rujukan-status--warning' }}">
                                         {{ $lastKms?->status_gizi?->label() ?? $lastKms?->getRawOriginal('status_gizi') ?? 'BB/U rendah · status gizi belum tercatat' }}
                                     </span>
                                 </td>
@@ -239,15 +250,15 @@
                                 </td>
                                 <td class="py-3 px-3">
                                     @if($surat->status_follow_up === 'selesai')
-                                        <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800">
+                                        <span class="rujukan-status rujukan-status--success">
                                             Selesai
                                         </span>
                                     @elseif($surat->status_follow_up === 'proses')
-                                        <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-blue-100 text-blue-800">
+                                        <span class="rujukan-status rujukan-status--info">
                                             Diproses
                                         </span>
                                     @else
-                                        <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800">
+                                        <span class="rujukan-status rujukan-status--warning">
                                             Belum Diproses
                                         </span>
                                     @endif
