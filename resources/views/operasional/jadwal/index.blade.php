@@ -45,10 +45,10 @@
 
     .posyandu-calendar__button,
     .posyandu-calendar__select {
-        min-height: 2.5rem;
-        padding: .45rem .625rem;
+        min-height: 2.625rem;
+        padding: .5rem 1rem;
         border: 1px solid #cbd5e1;
-        border-radius: .5rem;
+        border-radius: 999px;
         background: #fff;
         color: #334155;
         font-size: .8125rem;
@@ -112,7 +112,8 @@
         font-size: .75rem;
         font-weight: 600;
     }
-    .agenda-status--cancelled { border-color: #cbd5e1; background: #f8fafc; color: #475569; }
+    .agenda-status--cancelled,
+    .agenda-status--finished { border-color: #cbd5e1; background: #f1f5f9; color: #475569; }
 
     #posyanduCalendar {
         --fc-border-color: #e2e8f0;
@@ -148,19 +149,22 @@
         color: #fff;
     }
 
-    #posyanduCalendar .fc-daygrid-day-frame { min-height: 4rem; }
+    #posyanduCalendar .fc-daygrid-day-frame { min-height: 5.5rem; }
+    #posyanduCalendar .fc-daygrid-day { transition: background-color .15s ease; }
+    #posyanduCalendar .fc-daygrid-day:hover { background: #f8fafc; }
 
     #posyanduCalendar .fc-daygrid-block-event {
-        margin-inline: .2rem;
+        margin: .2rem .35rem;
         border: 0;
-        border-radius: .35rem;
+        border-left: 3px solid #0f766e;
+        border-radius: .4rem;
         background: #e0f2f1;
     }
 
-    #posyanduCalendar .fc-daygrid-block-event.posyandu-calendar__event--cancelled { background: #e2e8f0; }
+    #posyanduCalendar .fc-daygrid-block-event.posyandu-calendar__event--cancelled { background: #f1f5f9; border-left-color: #94a3b8; }
 
     #posyanduCalendar .fc-daygrid-block-event .fc-event-main {
-        padding: .15rem .3rem;
+        padding: .3rem .4rem;
         color: #134e4a;
     }
 
@@ -174,8 +178,8 @@
         -webkit-box-orient: vertical;
         -webkit-line-clamp: 2;
         font-size: .75rem;
-        font-weight: 650;
-        line-height: 1.3;
+        font-weight: 500;
+        line-height: 1.4;
         overflow-wrap: anywhere;
         white-space: normal;
     }
@@ -187,6 +191,19 @@
     }
 
     #posyanduCalendar .fc-list-event-title { overflow-wrap: anywhere; }
+
+    .agenda-list > div:first-child h2 { font-size: 1rem; line-height: 1.5; }
+    .agenda-list > div:first-child p { font-size: .75rem; }
+    .agenda-list .agenda-filter :is(select, button) { height: 2.625rem; font-size: .8125rem; }
+    .agenda-card { padding: 1.125rem; border-radius: .875rem; box-shadow: 0 1px 2px rgb(15 23 42 / .035); }
+    .agenda-card:hover { border-color: #99d5cc; }
+    .agenda-card h3 { margin-top: .75rem; font-size: .875rem; line-height: 1.5; font-weight: 650; }
+    .agenda-card > p { margin-top: .375rem; font-size: .8125rem; line-height: 1.5; }
+    .agenda-card > div:first-child { font-size: .6875rem; }
+    .agenda-card > div:last-child { margin-top: 1rem; padding-top: .75rem; font-size: .6875rem; }
+    .agenda-card .agenda-status { min-height: 1.5rem; padding: .15rem .6rem; font-size: .6875rem; }
+    .agenda-card > div:last-child a { display: inline-flex; align-items: center; min-height: 2rem; padding: .25rem .625rem; border: 1px solid #e2e8f0; border-radius: 999px; text-decoration: none; }
+    .agenda-card > div:last-child a:hover { background: #f0fdfa; border-color: #99d5cc; }
 
     @container posyandu-calendar (max-width: 28rem) {
         .posyandu-calendar__controls { width: 100%; justify-content: space-between; }
@@ -320,7 +337,7 @@
     </section>
 
     <!-- Agenda list -->
-    <section class="space-y-4">
+    <section class="agenda-list space-y-4">
         <div class="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-slate-200 bg-white p-4">
             <div>
                 <h2 class="text-lg font-bold text-slate-900">Daftar Seluruh Jadwal Agenda</h2>
@@ -339,10 +356,10 @@
 
         <div class="grid gap-3 md:grid-cols-2">
             @forelse($jadwalList as $item)
-                <article class="flex h-full flex-col rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
+                <article class="agenda-card flex h-full flex-col rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
                     <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
                         <span class="font-semibold text-slate-500">{{ $item->date?->translatedFormat('d F Y') ?? '-' }}</span>
-                        <span class="agenda-status {{ $item->status === 'dibatalkan' ? 'agenda-status--cancelled' : '' }}">
+                        <span class="agenda-status {{ $item->status === 'dibatalkan' ? 'agenda-status--cancelled' : ($item->status === 'selesai' ? 'agenda-status--finished' : '') }}">
                             {{ $item->status === 'aktif' ? 'Aktif' : ($item->status === 'selesai' ? 'Selesai' : 'Dibatalkan') }}
                         </span>
                     </div>
@@ -481,8 +498,8 @@
 
                         return {
                             ...event,
-                            backgroundColor: cancelled ? '#e2e8f0' : '#e0f2f1',
-                            borderColor: cancelled ? '#64748b' : '#0f766e',
+                            backgroundColor: event.extendedProps.status === 'aktif' ? '#e0f2f1' : '#e2e8f0',
+                            borderColor: event.extendedProps.status === 'aktif' ? '#0f766e' : '#64748b',
                             url: calendarEl.dataset.detailUrl.replace('__agenda__', encodeURIComponent(event.id))
                         };
                     }));
