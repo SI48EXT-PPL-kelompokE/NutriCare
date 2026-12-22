@@ -100,8 +100,11 @@ class JadwalPosyandu extends Model
         string $jamSelesai,
         ?int $excludeId = null
     ): Builder {
+        $jamMulai = Carbon::parse($jamMulai)->format('H:i:s');
+        $jamSelesai = Carbon::parse($jamSelesai)->format('H:i:s');
+
         $query->where('user_id', $userId)
-            ->where('date', $date)
+            ->whereDate('date', $date)
             ->where('status', 'aktif')
             ->where('hour', '<', $jamSelesai)
             ->where('jam_selesai', '>', $jamMulai);

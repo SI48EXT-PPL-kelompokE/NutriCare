@@ -211,6 +211,38 @@ class JadwalPosyanduCrudTest extends TestCase
         $response->assertJsonValidationErrors(['jam_mulai']);
     }
 
+    public function test_store_allows_adjacent_interval_with_minute_format(): void
+    {
+        $tanggal = now()->addWeek()->toDateString();
+
+        JadwalPosyandu::create([
+            'user_id' => $this->nakes->id,
+            'judul' => 'Sesi Pagi',
+            'date' => $tanggal,
+            'hour' => '08:00:00',
+            'jam_selesai' => '10:00:00',
+            'location' => 'Balai RW 01',
+            'kuota_jadwal' => 30,
+            'status' => 'aktif',
+        ]);
+
+        $response = $this->actingAs($this->kader)->postJson(route('jadwal.store'), [
+            'user_id' => $this->nakes->id,
+            'judul' => 'Sesi Siang',
+            'date' => $tanggal,
+            'jam_mulai' => '10:00',
+            'jam_selesai' => '12:00',
+            'location' => 'Balai RW 02',
+            'kuota_jadwal' => 20,
+        ]);
+
+        $response->assertCreated();
+        $this->assertDatabaseHas('jadwal_posyandu', [
+            'user_id' => $this->nakes->id,
+            'judul' => 'Sesi Siang',
+        ]);
+    }
+
     public function test_calendar_feed_endpoint_returns_json_events(): void
     {
         JadwalPosyandu::create([
