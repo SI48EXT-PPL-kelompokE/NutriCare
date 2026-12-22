@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Contracts\Paket4\NakesLookup;
 use App\Models\JadwalPosyandu;
+use App\Models\Reservasi;
 use App\Models\User;
 use Carbon\Carbon;
 use Illuminate\Support\Collection;
@@ -13,7 +14,8 @@ use Illuminate\Validation\ValidationException;
 class JadwalPosyanduService
 {
     public function __construct(
-        protected NakesLookup $nakesLookup
+        protected NakesLookup $nakesLookup,
+        protected ReservasiService $reservasiService
     ) {}
 
     /**
@@ -170,6 +172,19 @@ class JadwalPosyanduService
             if (isset($data['status'])) $payload['status'] = $data['status'];
 
             $lockedJadwal->update($payload);
+
+            $scheduleTimeChanged = isset($data['date'])
+                || isset($data['jam_mulai'])
+                || isset($data['hour']);
+
+            if ($scheduleTimeChanged) {
+                $updatedSchedule = $lockedJadwal->fresh();
+                $newDeadline = $this->reservasiService->calculateBatasReschedule($updatedSchedule);
+
+                Reservasi::where('jadwal_id', $updatedSchedule->id)
+                    ->whereIn('status', ['menunggu', 'dikonfirmasi'])
+                    ->update(['batas_reschedule' => $newDeadline]);
+            }
 
             return $lockedJadwal->fresh();
         });
