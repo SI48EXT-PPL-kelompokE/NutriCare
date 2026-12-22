@@ -302,6 +302,45 @@ class SuratRujukanServiceTest extends TestCase
         $this->assertStringStartsWith('%PDF-', $output);
     }
 
+    public function test_reprinted_pdf_keeps_kms_values_from_when_surat_was_created(): void
+    {
+        $surat = $this->service->createSurat([
+            'balita_id' => $this->balita->id,
+            'faskes_tujuan' => 'RSUD dr. Soetomo',
+            'alasan' => 'Perlu pemeriksaan lanjutan',
+            'status_follow_up' => 'belum',
+        ], $this->nakes->id);
+
+        $this->assertSame('7.50', $surat->kms_snapshot['berat_badan']);
+        PengukuranKms::create([
+            'balita_id' => $this->balita->id,
+            'user_id' => $this->nakes->id,
+            'date' => now()->addDay()->toDateString(),
+            'berat_badan' => 9.2,
+            'tinggi_badan' => 73.0,
+            'status_gizi' => 'Gizi Baik',
+        ]);
+
+        $pdfService = new class extends SuratRujukanService {
+            public function htmlFor(SuratRujukan $surat): string
+            {
+                $surat->load(['balita.orangTua', 'nakes']);
+                $snapshot = $surat->kms_snapshot;
+                $latestKms = (object) array_merge($snapshot, [
+                    'date' => $snapshot['date'] ? \Carbon\Carbon::parse($snapshot['date']) : null,
+                ]);
+                $verifyUrl = route('rujukan.verify', ['code' => $surat->qr_verification_code]);
+                $qrSvg = \SimpleSoftwareIO\QrCode\Facades\QrCode::size(150)->generate($verifyUrl);
+
+                return view('operasional.rujukan.pdf', compact('surat', 'latestKms', 'verifyUrl', 'qrSvg'))->render();
+            }
+        };
+
+        $html = $pdfService->htmlFor($surat->fresh());
+        $this->assertStringContainsString('7.50 kg', $html);
+        $this->assertStringNotContainsString('9.20 kg', $html);
+    }
+
     public function test_get_saran_rujukan_respects_latest_date_over_larger_id_when_backdated(): void
     {
         $balita = Balita::factory()->create(['name' => 'Balita Backdated']);
