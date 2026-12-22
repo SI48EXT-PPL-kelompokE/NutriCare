@@ -32,6 +32,16 @@ class PresensiService
             ]);
         }
 
+        $startsAt = $jadwal->starts_at;
+        $endsAt = $jadwal->ends_at;
+        $now = now(config('app.timezone'));
+
+        if (!$startsAt || !$endsAt || $now->lt($startsAt->copy()->subMinutes(30)) || $now->gt($endsAt)) {
+            throw ValidationException::withMessages([
+                'jadwal_id' => 'Presensi QR hanya dapat dilakukan mulai 30 menit sebelum jadwal hingga jam selesai kegiatan.',
+            ]);
+        }
+
         $cleanQr = trim($qrCode);
         $balita = Balita::with('orangTua')->where('qr_code', $cleanQr)->first();
 

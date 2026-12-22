@@ -31,9 +31,21 @@ class PresensiServiceTest extends TestCase
         Role::firstOrCreate(['name_role' => 'Warga / Orang Tua'], ['description' => 'Warga']);
     }
 
+    private function jadwalSaatPresensiDibuka(): JadwalPosyandu
+    {
+        $this->travelTo(now()->startOfDay()->setTime(9, 0));
+
+        return JadwalPosyandu::factory()->create([
+            'date' => now()->toDateString(),
+            'hour' => '08:00:00',
+            'jam_selesai' => '10:00:00',
+            'status' => 'aktif',
+        ]);
+    }
+
     public function test_check_in_valid_qr_creates_presensi(): void
     {
-        $jadwal = JadwalPosyandu::factory()->create(['status' => 'aktif']);
+        $jadwal = $this->jadwalSaatPresensiDibuka();
         $orangTua = OrangTua::factory()->create();
         $balita = Balita::factory()->create([
             'orang_tua_id' => $orangTua->id,
@@ -53,7 +65,7 @@ class PresensiServiceTest extends TestCase
 
     public function test_check_in_invalid_qr_throws_validation_exception(): void
     {
-        $jadwal = JadwalPosyandu::factory()->create(['status' => 'aktif']);
+        $jadwal = $this->jadwalSaatPresensiDibuka();
 
         $this->expectException(ValidationException::class);
         $this->service->checkInViaQr($jadwal->id, 'NC-NONEXISTENT');
@@ -70,7 +82,7 @@ class PresensiServiceTest extends TestCase
 
     public function test_check_in_duplicate_returns_idempotent_response_without_creating_new_row(): void
     {
-        $jadwal = JadwalPosyandu::factory()->create(['status' => 'aktif']);
+        $jadwal = $this->jadwalSaatPresensiDibuka();
         $balita = Balita::factory()->create(['qr_code' => 'NC-VALID003']);
 
         // First check-in
@@ -88,7 +100,7 @@ class PresensiServiceTest extends TestCase
 
     public function test_check_in_marks_active_reservation_as_selesai(): void
     {
-        $jadwal = JadwalPosyandu::factory()->create(['status' => 'aktif']);
+        $jadwal = $this->jadwalSaatPresensiDibuka();
         $orangTua = OrangTua::factory()->create();
         $balita = Balita::factory()->create([
             'orang_tua_id' => $orangTua->id,
@@ -105,6 +117,37 @@ class PresensiServiceTest extends TestCase
         $this->service->checkInViaQr($jadwal->id, 'NC-VALID004');
 
         $this->assertSame('selesai', $reservasi->fresh()->status);
+    }
+
+    public function test_check_in_follows_thirty_minute_opening_and_session_end(): void
+    {
+        $jadwal = $this->jadwalSaatPresensiDibuka();
+        $firstBalita = Balita::factory()->create(['qr_code' => 'NC-WINDOW001']);
+        $lastBalita = Balita::factory()->create(['qr_code' => 'NC-WINDOW002']);
+
+        $this->travelTo($jadwal->starts_at->copy()->subMinutes(30)->subSecond());
+        try {
+            $this->service->checkInViaQr($jadwal->id, $firstBalita->qr_code);
+            $this->fail('Check-in sebelum jendela presensi seharusnya ditolak.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('jadwal_id', $exception->errors());
+        }
+        $this->assertDatabaseMissing('presensi', ['jadwal_id' => $jadwal->id, 'balita_id' => $firstBalita->id]);
+
+        $this->travelTo($jadwal->starts_at->copy()->subMinutes(30));
+        $this->assertSame('success', $this->service->checkInViaQr($jadwal->id, $firstBalita->qr_code)['status']);
+
+        $this->travelTo($jadwal->ends_at);
+        $this->assertSame('success', $this->service->checkInViaQr($jadwal->id, $lastBalita->qr_code)['status']);
+
+        $this->travelTo($jadwal->ends_at->copy()->addSecond());
+        try {
+            $this->service->checkInViaQr($jadwal->id, $firstBalita->qr_code);
+            $this->fail('Check-in setelah sesi berakhir seharusnya ditolak.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('jadwal_id', $exception->errors());
+        }
+        $this->assertSame(2, Presensi::where('jadwal_id', $jadwal->id)->count());
     }
 
     public function test_update_status_presensi(): void
