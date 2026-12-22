@@ -49,7 +49,11 @@ class ReservasiController extends Controller
         }
 
         if (isset($filters['status'])) {
-            $query->where('status', $filters['status']);
+            if ($filters['status'] !== 'semua') {
+                $query->where('status', $filters['status']);
+            }
+        } else {
+            $query->where('status', '!=', 'selesai');
         }
 
         if (isset($filters['search'])) {
@@ -85,6 +89,7 @@ class ReservasiController extends Controller
             ->where('date', '>=', now()->toDateString())
             ->orderBy('date', 'asc')
             ->get();
+        $selectedJadwalId = $jadwalList->firstWhere('id', (int) $request->query('jadwal_id'))?->id;
 
         if ($isWarga) {
             $balitaList = $user->orangTua?->balita ?? collect();
@@ -92,7 +97,7 @@ class ReservasiController extends Controller
             $balitaList = Balita::with('orangTua')->orderBy('name', 'asc')->get();
         }
 
-        return view('operasional.reservasi.create', compact('jadwalList', 'balitaList', 'isWarga'));
+        return view('operasional.reservasi.create', compact('jadwalList', 'balitaList', 'isWarga', 'selectedJadwalId'));
     }
 
     /**

@@ -53,12 +53,32 @@ class JadwalPosyanduController extends Controller
 
         // 2. View halaman jadwal
         $nakesList = $this->nakesLookup->getActiveNakesList();
-        $jadwalList = JadwalPosyandu::with('penanggungJawab')
+        $agendaStatus = (string) $request->query('status', 'aktif');
+        if (!in_array($agendaStatus, ['aktif', 'selesai', 'dibatalkan', 'semua'], true)) {
+            $agendaStatus = 'aktif';
+        }
+
+        $jadwalQuery = JadwalPosyandu::with('penanggungJawab');
+        if ($agendaStatus === 'aktif') {
+            $jadwalQuery->where('status', 'aktif')->whereDate('date', '>=', today()->toDateString());
+        } elseif ($agendaStatus === 'selesai') {
+            $jadwalQuery->where(function ($query) {
+                $query->where('status', 'selesai')
+                    ->orWhere(function ($activeQuery) {
+                        $activeQuery->where('status', 'aktif')->whereDate('date', '<', today()->toDateString());
+                    });
+            });
+        } elseif ($agendaStatus === 'dibatalkan') {
+            $jadwalQuery->where('status', 'dibatalkan');
+        }
+
+        $jadwalList = $jadwalQuery
             ->orderBy('date', 'desc')
             ->orderBy('hour', 'asc')
-            ->paginate(15);
+            ->paginate(15)
+            ->withQueryString();
 
-        return view('operasional.jadwal.index', compact('nakesList', 'jadwalList'));
+        return view('operasional.jadwal.index', compact('nakesList', 'jadwalList', 'agendaStatus'));
     }
 
     /**

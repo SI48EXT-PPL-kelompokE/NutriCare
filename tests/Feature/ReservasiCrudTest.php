@@ -57,6 +57,47 @@ class ReservasiCrudTest extends TestCase
         $this->post(route('reservasi.store'), [])->assertRedirect(route('login'));
     }
 
+    public function test_warga_can_open_reservation_form_from_schedule_detail_with_schedule_selected(): void
+    {
+        $jadwal = JadwalPosyandu::factory()->create([
+            'date' => now()->addDays(3)->toDateString(),
+            'status' => 'aktif',
+            'kuota_jadwal' => 5,
+        ]);
+        $createUrl = route('reservasi.create', ['jadwal_id' => $jadwal->id]);
+
+        $this->actingAs($this->wargaUser)
+            ->get(route('jadwal.show', $jadwal))
+            ->assertOk()
+            ->assertSee($createUrl)
+            ->assertSee('Reservasi jadwal ini');
+
+        $this->get($createUrl)
+            ->assertOk()
+            ->assertSee('value="'.$jadwal->id.'" checked', false);
+
+        $this->actingAs($this->kaderUser)
+            ->get(route('jadwal.show', $jadwal))
+            ->assertOk()
+            ->assertDontSee('Reservasi jadwal ini');
+    }
+
+    public function test_full_schedule_does_not_offer_reservation_button_to_warga(): void
+    {
+        $jadwal = JadwalPosyandu::factory()->create([
+            'date' => now()->addDays(3)->toDateString(),
+            'status' => 'aktif',
+            'kuota_jadwal' => 1,
+        ]);
+        Reservasi::factory()->create(['jadwal_id' => $jadwal->id]);
+
+        $this->actingAs($this->wargaUser)
+            ->get(route('jadwal.show', $jadwal))
+            ->assertOk()
+            ->assertSee('Kuota penuh')
+            ->assertDontSee('Reservasi jadwal ini');
+    }
+
     public function test_warga_sees_only_own_reservations(): void
     {
         $jadwal = JadwalPosyandu::factory()->create(['status' => 'aktif']);
@@ -82,6 +123,34 @@ class ReservasiCrudTest extends TestCase
         $response->assertStatus(200);
         $response->assertSee($this->balita->name);
         $response->assertDontSee($otherBalita->name);
+    }
+
+    public function test_reservation_list_hides_completed_by_default_but_can_filter_history(): void
+    {
+        $jadwal = JadwalPosyandu::factory()->create();
+        $selesai = Balita::factory()->create(['orang_tua_id' => $this->orangTua->id, 'name' => 'Balita Selesai KF-39']);
+        $aktif = Balita::factory()->create(['orang_tua_id' => $this->orangTua->id, 'name' => 'Balita Aktif KF-39']);
+
+        Reservasi::factory()->selesai()->create([
+            'jadwal_id' => $jadwal->id,
+            'orang_tua_id' => $this->orangTua->id,
+            'balita_id' => $selesai->id,
+        ]);
+        Reservasi::factory()->create([
+            'jadwal_id' => $jadwal->id,
+            'orang_tua_id' => $this->orangTua->id,
+            'balita_id' => $aktif->id,
+        ]);
+
+        $this->actingAs($this->wargaUser)->get(route('reservasi.index'))
+            ->assertOk()
+            ->assertSee('Balita Aktif KF-39')
+            ->assertDontSee('Balita Selesai KF-39');
+
+        $this->get(route('reservasi.index', ['status' => 'selesai']))
+            ->assertOk()
+            ->assertSee('Balita Selesai KF-39')
+            ->assertDontSee('Balita Aktif KF-39');
     }
 
     public function test_kader_can_filter_reservations_by_status_and_search(): void

@@ -81,6 +81,30 @@ class JadwalPosyanduCrudTest extends TestCase
         $response->assertStatus(403);
     }
 
+    public function test_schedule_list_hides_completed_by_default_but_can_filter_history(): void
+    {
+        JadwalPosyandu::factory()->create([
+            'judul' => 'Agenda Mendatang KF-35',
+            'date' => now()->addDays(3)->toDateString(),
+            'status' => 'aktif',
+        ]);
+        JadwalPosyandu::factory()->create([
+            'judul' => 'Agenda Selesai KF-35',
+            'date' => now()->subDays(3)->toDateString(),
+            'status' => 'aktif',
+        ]);
+
+        $this->actingAs($this->warga)->get(route('jadwal.index'))
+            ->assertOk()
+            ->assertSee('Agenda Mendatang KF-35')
+            ->assertDontSee('Agenda Selesai KF-35');
+
+        $this->get(route('jadwal.index', ['status' => 'selesai']))
+            ->assertOk()
+            ->assertSee('Agenda Selesai KF-35')
+            ->assertDontSee('Agenda Mendatang KF-35');
+    }
+
     public function test_warga_can_view_schedule_detail_without_participants(): void
     {
         $jadwal = $this->createJadwalWithParticipants();

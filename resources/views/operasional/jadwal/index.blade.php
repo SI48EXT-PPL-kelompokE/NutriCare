@@ -87,6 +87,33 @@
         font-size: .8125rem;
     }
 
+    .agenda-filter { display: flex; flex-wrap: wrap; align-items: center; gap: .625rem; }
+    .agenda-filter select,
+    .agenda-filter button {
+        min-height: 2.625rem;
+        padding: .5rem 1rem;
+        border: 1px solid #cbd5e1;
+        border-radius: 999px;
+        background: #fff;
+        color: #0f172a;
+        font-size: .875rem;
+    }
+    .agenda-filter button { border-color: #008f82; background: #008f82; color: #fff; font-weight: 650; }
+    .agenda-filter button:hover { background: #00776d; }
+    .agenda-status {
+        display: inline-flex;
+        align-items: center;
+        min-height: 1.75rem;
+        padding: .25rem .7rem;
+        border: 1px solid #86efac;
+        border-radius: 999px;
+        background: #ecfdf5;
+        color: #047857;
+        font-size: .75rem;
+        font-weight: 600;
+    }
+    .agenda-status--cancelled { border-color: #cbd5e1; background: #f8fafc; color: #475569; }
+
     #posyanduCalendar {
         --fc-border-color: #e2e8f0;
         --fc-page-bg-color: #fff;
@@ -188,7 +215,7 @@
 
         <div class="flex items-center gap-3">
             @can('create', App\Models\JadwalPosyandu::class)
-            <a href="{{ route('jadwal.create') }}" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#00685F] text-white text-xs font-bold hover:bg-[#00524B] shadow-xs transition-colors">
+            <a href="{{ route('jadwal.create') }}" class="inline-flex items-center gap-2 rounded-full bg-[#008f82] px-5 text-sm font-semibold text-white hover:bg-[#00776d] transition-colors" style="min-height: 2.625rem">
                 <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/>
                 </svg>
@@ -292,94 +319,57 @@
              data-detail-url="{{ route('jadwal.show', ['jadwal' => '__agenda__']) }}"></div>
     </section>
 
-    <!-- Table View Section -->
-    <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-xs space-y-4">
-        <div class="border-b border-slate-100 pb-4">
-            <h2 class="text-base font-bold text-[#0B1C30]">Daftar Seluruh Jadwal Agenda</h2>
-            <p class="text-xs text-slate-500 mt-1">Daftar agenda posyandu terurut dari jadwal kegiatan terbaru.</p>
+    <!-- Agenda list -->
+    <section class="space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-slate-200 bg-white p-4">
+            <div>
+                <h2 class="text-lg font-bold text-slate-900">Daftar Seluruh Jadwal Agenda</h2>
+                <p class="mt-1 text-sm text-slate-500">{{ $jadwalList->total() }} jadwal pada status ini</p>
+            </div>
+            <form method="GET" action="{{ route('jadwal.index') }}" class="agenda-filter">
+                <select name="status" aria-label="Filter status jadwal">
+                    <option value="aktif" @selected($agendaStatus === 'aktif')>Aktif</option>
+                    <option value="selesai" @selected($agendaStatus === 'selesai')>Selesai</option>
+                    <option value="dibatalkan" @selected($agendaStatus === 'dibatalkan')>Dibatalkan</option>
+                    <option value="semua" @selected($agendaStatus === 'semua')>Semua status</option>
+                </select>
+                <button type="submit">Filter</button>
+            </form>
         </div>
 
-        <div class="overflow-x-auto">
-            <table class="w-full text-left border-collapse">
-                <thead>
-                    <tr class="border-b border-slate-100 text-[11px] font-bold text-slate-400 uppercase tracking-wider">
-                        <th class="py-3 px-3">Kegiatan</th>
-                        <th class="py-3 px-3">Tanggal & Waktu</th>
-                        <th class="py-3 px-3">Lokasi</th>
-                        <th class="py-3 px-3">Nakes Penanggung Jawab</th>
-                        <th class="py-3 px-3 text-center">Kuota</th>
-                        <th class="py-3 px-3 text-center">Status</th>
-                        <th class="py-3 px-3 text-right">Aksi</th>
-                    </tr>
-                </thead>
-                <tbody class="divide-y divide-slate-100 text-xs">
-                    @forelse($jadwalList as $item)
-                    <tr class="hover:bg-slate-50/70 transition-colors">
-                        <td class="py-3.5 px-3 font-bold text-slate-800">
-                            <a href="{{ route('jadwal.show', $item) }}" class="hover:text-teal-700 transition-colors">
-                                {{ $item->judul }}
-                            </a>
-                        </td>
-                        <td class="py-3.5 px-3 text-slate-600">
-                            <div class="font-semibold text-slate-700">{{ $item->date ? $item->date->format('d M Y') : '-' }}</div>
-                            <div class="text-[11px] text-slate-400">{{ substr($item->hour, 0, 5) }} - {{ substr($item->jam_selesai, 0, 5) }} WIB</div>
-                        </td>
-                        <td class="py-3.5 px-3 text-slate-600">
-                            {{ $item->location }}
-                        </td>
-                        <td class="py-3.5 px-3 text-slate-700 font-medium">
-                            {{ $item->penanggungJawab?->name ?? 'Belum ditentukan' }}
-                        </td>
-                        <td class="py-3.5 px-3 text-center font-bold text-slate-800">
-                            {{ $item->kuota_jadwal }}
-                        </td>
-                        <td class="py-3.5 px-3 text-center">
-                            @if($item->status === 'aktif')
-                                <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800">
-                                    Aktif
-                                </span>
-                            @else
-                                <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-slate-200 text-slate-700">
-                                    {{ $item->status === 'selesai' ? 'Selesai' : 'Dibatalkan' }}
-                                </span>
-                            @endif
-                        </td>
-                        <td class="py-3.5 px-3 text-right">
-                            <div class="inline-flex items-center gap-1.5">
-                                <a href="{{ route('jadwal.show', $item) }}" title="Lihat Detail" class="p-1.5 rounded-lg text-slate-600 hover:text-teal-600 hover:bg-teal-50 transition-colors">
-                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/>
-                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/>
-                                    </svg>
-                                </a>
-
-                                @can('update', $item)
-                                <a href="{{ route('jadwal.edit', $item) }}" title="Ubah Jadwal" class="p-1.5 rounded-lg text-slate-600 hover:text-amber-600 hover:bg-amber-50 transition-colors">
-                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/>
-                                    </svg>
-                                </a>
-                                @endcan
-                            </div>
-                        </td>
-                    </tr>
-                    @empty
-                    <tr>
-                        <td colspan="7" class="py-10 text-center text-slate-400 text-xs">
-                            Belum ada jadwal kegiatan posyandu.
-                        </td>
-                    </tr>
-                    @endforelse
-                </tbody>
-            </table>
+        <div class="grid gap-3 md:grid-cols-2">
+            @forelse($jadwalList as $item)
+                <article class="flex h-full flex-col rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
+                    <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
+                        <span class="font-semibold text-slate-500">{{ $item->date?->translatedFormat('d F Y') ?? '-' }}</span>
+                        <span class="agenda-status {{ $item->status === 'dibatalkan' ? 'agenda-status--cancelled' : '' }}">
+                            {{ $item->status === 'aktif' ? 'Aktif' : ($item->status === 'selesai' ? 'Selesai' : 'Dibatalkan') }}
+                        </span>
+                    </div>
+                    <h3 class="mt-3 text-base font-bold leading-6 text-slate-900">
+                        <a href="{{ route('jadwal.show', $item) }}" class="hover:text-teal-700">{{ $item->judul }}</a>
+                    </h3>
+                    <p class="mt-2 text-sm font-medium text-teal-800">{{ substr($item->hour, 0, 5) }}–{{ substr($item->jam_selesai, 0, 5) }} WIB</p>
+                    <p class="mt-2 break-words text-sm leading-5 text-slate-600">{{ $item->location }}</p>
+                    <div class="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 pt-4 text-xs text-slate-500">
+                        <span>{{ $item->penanggungJawab?->name ?? 'Nakes belum ditentukan' }} <span class="mx-1 text-slate-300">•</span> Kuota {{ $item->kuota_jadwal }}</span>
+                        <div class="flex items-center gap-3 font-semibold">
+                            @can('update', $item)
+                                <a href="{{ route('jadwal.edit', $item) }}" class="text-slate-600 hover:underline">Ubah</a>
+                            @endcan
+                            <a href="{{ route('jadwal.show', $item) }}" class="text-teal-700 hover:underline">Lihat detail</a>
+                        </div>
+                    </div>
+                </article>
+            @empty
+                <div class="rounded-xl border border-slate-200 bg-white p-8 text-center text-sm text-slate-500 md:col-span-2">Belum ada jadwal kegiatan posyandu.</div>
+            @endforelse
         </div>
 
         @if($jadwalList->hasPages())
-        <div class="pt-4 border-t border-slate-100">
-            {{ $jadwalList->links() }}
-        </div>
+            <div class="rounded-xl border border-slate-200 bg-white px-4 py-3">{{ $jadwalList->links() }}</div>
         @endif
-    </div>
+    </section>
 </div>
 
 <!-- Modal Detail Event Kalender -->

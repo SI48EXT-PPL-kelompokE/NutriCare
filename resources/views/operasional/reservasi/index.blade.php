@@ -56,10 +56,10 @@
 
     .reservasi-list__filters :is(select, input[type="search"]),
     .reservasi-list__apply {
-        min-height: 2.5rem;
+        min-height: 2.625rem;
         padding: .5rem .75rem;
         border: 1px solid #cbd5e1;
-        border-radius: .5rem;
+        border-radius: 999px;
         background: #fff;
         color: #0f172a;
         font-size: .875rem;
@@ -76,13 +76,14 @@
     }
 
     .reservasi-list__apply {
-        border-color: #00685f;
-        background: #00685f;
+        border-color: #008f82;
+        background: #008f82;
         color: #fff;
         font-weight: 650;
+        padding-inline: 1.25rem;
     }
 
-    .reservasi-list__apply:hover { background: #115e59; }
+    .reservasi-list__apply:hover { background: #00776d; }
     .reservasi-list__reset { color: #0f766e; font-size: .8125rem; font-weight: 600; }
 
     .reservasi-list :is(a, button, input, select, summary):focus-visible {
@@ -128,17 +129,18 @@
 
     .reservasi-list__status {
         display: inline-block;
-        padding: .2rem .5rem;
+        padding: .25rem .7rem;
+        border: 1px solid #cbd5e1;
         border-radius: 999px;
-        background: #e2e8f0;
-        color: #334155;
+        background: #f8fafc;
+        color: #475569;
         font-size: .75rem;
-        font-weight: 650;
+        font-weight: 600;
     }
 
-    .reservasi-list__status--confirmed { background: #d1fae5; color: #065f46; }
-    .reservasi-list__status--waiting { background: #fef3c7; color: #92400e; }
-    .reservasi-list__status--completed { background: #dbeafe; color: #1e40af; }
+    .reservasi-list__status--confirmed,
+    .reservasi-list__status--completed { border-color: #86efac; background: #ecfdf5; color: #047857; }
+    .reservasi-list__status--waiting { border-color: #fcd34d; background: #fffbeb; color: #92400e; }
 
     .reservasi-list__action-cell { width: 1%; }
 
@@ -290,7 +292,7 @@
         </div>
 
         <div>
-            <a href="{{ route('reservasi.create') }}" class="inline-flex items-center gap-2 px-4 py-2.5 bg-[#00685F] hover:bg-teal-700 text-white text-xs sm:text-sm font-bold rounded-xl shadow-md transition-all">
+            <a href="{{ route('reservasi.create') }}" class="inline-flex items-center gap-2 rounded-full bg-[#008f82] px-5 text-sm font-semibold text-white hover:bg-[#00776d] transition-colors" style="min-height: 2.625rem">
                 <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/>
                 </svg>
@@ -359,11 +361,12 @@
                     <input type="hidden" name="jadwal_id" value="{{ $filters['jadwal_id'] }}">
                 @endisset
                 <select name="status" aria-label="Filter status reservasi" onchange="this.form.requestSubmit()">
-                    <option value="">Semua status</option>
+                    <option value="" @selected(!isset($filters['status']))>Belum selesai</option>
                     <option value="dikonfirmasi" @selected(($filters['status'] ?? null) === 'dikonfirmasi')>Dikonfirmasi</option>
                     <option value="menunggu" @selected(($filters['status'] ?? null) === 'menunggu')>Menunggu</option>
                     <option value="selesai" @selected(($filters['status'] ?? null) === 'selesai')>Selesai</option>
                     <option value="dibatalkan" @selected(($filters['status'] ?? null) === 'dibatalkan')>Dibatalkan</option>
+                    <option value="semua" @selected(($filters['status'] ?? null) === 'semua')>Semua status</option>
                 </select>
                 <input type="search" name="search" value="{{ $filters['search'] ?? '' }}" aria-label="Cari nama balita atau kode QR" placeholder="Nama balita atau kode QR">
                 <button type="submit" class="reservasi-list__apply">Filter</button>

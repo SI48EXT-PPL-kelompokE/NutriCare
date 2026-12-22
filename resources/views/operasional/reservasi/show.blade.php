@@ -62,9 +62,10 @@
         font-family: ui-monospace, monospace;
     }
 
-    .reservasi-detail__status--confirmed { background: #d1fae5; color: #065f46; }
-    .reservasi-detail__status--waiting { background: #fef3c7; color: #92400e; }
-    .reservasi-detail__status--completed { background: #dbeafe; color: #1e40af; }
+    .reservasi-detail__status { border: 1px solid #cbd5e1; border-radius: 999px; background: #f8fafc; color: #475569; }
+    .reservasi-detail__status--confirmed,
+    .reservasi-detail__status--completed { border-color: #86efac; background: #ecfdf5; color: #047857; }
+    .reservasi-detail__status--waiting { border-color: #fcd34d; background: #fffbeb; color: #92400e; }
 
     .reservasi-detail__layout { display: grid; gap: 1rem; }
 
