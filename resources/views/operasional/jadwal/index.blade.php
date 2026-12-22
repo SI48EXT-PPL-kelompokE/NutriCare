@@ -215,7 +215,7 @@
 
         <div class="flex shrink-0 items-center gap-3">
             @can('create', App\Models\JadwalPosyandu::class)
-            <a href="{{ route('jadwal.create') }}" class="inline-flex min-h-[2.625rem] items-center justify-center gap-2 whitespace-nowrap rounded-full bg-teal-700 px-5 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-teal-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700">
+            <a href="{{ route('jadwal.create') }}" class="inline-flex items-center gap-2 rounded-xl bg-teal-600 px-4 py-2.5 text-xs font-bold text-white shadow-sm transition-all hover:bg-teal-700 hover:shadow-md focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-600">
                 <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/>
                 </svg>
