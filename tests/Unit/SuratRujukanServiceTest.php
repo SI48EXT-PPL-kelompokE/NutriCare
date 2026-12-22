@@ -371,6 +371,35 @@ class SuratRujukanServiceTest extends TestCase
         $this->assertFalse($saran->contains('id', $balita->id));
     }
 
+    public function test_get_saran_rujukan_includes_all_severe_kms_statuses(): void
+    {
+        $expectedStatuses = [
+            'Gizi Buruk',
+            'Sangat Pendek',
+            'Berat Badan Sangat Kurang',
+        ];
+        $balitaIds = [];
+
+        foreach ($expectedStatuses as $index => $status) {
+            $balita = Balita::factory()->create(['name' => "Balita KF44 {$index}"]);
+            PengukuranKms::create([
+                'balita_id' => $balita->id,
+                'user_id' => $this->nakes->id,
+                'date' => now()->toDateString(),
+                'berat_badan' => 7.0,
+                'tinggi_badan' => 70.0,
+                'status_gizi' => $status,
+            ]);
+            $balitaIds[] = $balita->id;
+        }
+
+        $saran = $this->service->getSaranRujukan();
+
+        foreach ($balitaIds as $balitaId) {
+            $this->assertTrue($saran->contains('id', $balitaId));
+        }
+    }
+
     public function test_get_saran_rujukan_tie_breaks_same_date_by_highest_id(): void
     {
         $balita = Balita::factory()->create(['name' => 'Balita Same Date']);
@@ -443,6 +472,7 @@ class SuratRujukanServiceTest extends TestCase
 
     public function test_get_saran_rujukan_empty_when_no_data(): void
     {
+        PengukuranKms::query()->delete();
         $saran = $this->service->getSaranRujukan();
         $this->assertTrue($saran->isEmpty());
     }

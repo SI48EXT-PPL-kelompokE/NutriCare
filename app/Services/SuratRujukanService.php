@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Models\Balita;
 use App\Models\PengukuranKms;
 use App\Models\SuratRujukan;
+use App\Enums\StatusGizi;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
@@ -18,15 +19,12 @@ class SuratRujukanService
      * Menggunakan kategori yang sudah ada di field status_gizi KMS.
      */
     public const STATUS_PERLU_RUJUKAN = [
-        'Gizi Buruk',
-        'gizi_buruk',
-        'Stunting',
-        'stunting',
-        'Wasting',
-        'wasting',
-        'Severely Underweight',
-        'Severely Stunted',
-        'Severely Wasted',
+        StatusGizi::GIZI_BURUK->value,
+        StatusGizi::SANGAT_PENDEK->value,
+        StatusGizi::BERAT_BADAN_SANGAT_KURANG->value,
+        StatusGizi::GIZI_KURANG->value,
+        StatusGizi::STUNTING->value,
+        StatusGizi::BERAT_BADAN_KURANG->value,
     ];
 
     /**
