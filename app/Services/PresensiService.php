@@ -90,6 +90,12 @@ class PresensiService
         $tidakHadir = Presensi::where('jadwal_id', $jadwalId)->where('presence_status', 'tidak_hadir')->count();
         $totalPresensi = $hadir + $tidakHadir;
         $totalReservasi = Reservasi::where('jadwal_id', $jadwalId)->where('status', '!=', 'dibatalkan')->count();
+        $hadirReservasi = Presensi::where('jadwal_id', $jadwalId)
+            ->where('presence_status', 'hadir')
+            ->whereHas('balita.reservasi', function ($query) use ($jadwalId) {
+                $query->where('jadwal_id', $jadwalId)->where('status', '!=', 'dibatalkan');
+            })
+            ->count();
 
         return [
             'jadwal' => $jadwal,
@@ -97,8 +103,9 @@ class PresensiService
             'tidak_hadir' => $tidakHadir,
             'total_presensi' => $totalPresensi,
             'total_reservasi' => $totalReservasi,
+            'hadir_tanpa_reservasi' => $hadir - $hadirReservasi,
             'kuota' => $jadwal->kuota_jadwal,
-            'persentase_kehadiran' => $totalReservasi > 0 ? round(($hadir / $totalReservasi) * 100, 1) : 0,
+            'persentase_kehadiran' => $totalReservasi > 0 ? round(($hadirReservasi / $totalReservasi) * 100, 1) : null,
         ];
     }
 

@@ -133,9 +133,15 @@ class PresensiServiceTest extends TestCase
     public function test_rekap_presensi_calculation(): void
     {
         $jadwal = JadwalPosyandu::factory()->create(['kuota_jadwal' => 30]);
-        Presensi::factory()->count(5)->create(['jadwal_id' => $jadwal->id, 'presence_status' => 'hadir']);
+        $reservasi = Reservasi::factory()->count(10)->create(['jadwal_id' => $jadwal->id, 'status' => 'dikonfirmasi']);
+        foreach ($reservasi->take(5) as $peserta) {
+            Presensi::factory()->create([
+                'jadwal_id' => $jadwal->id,
+                'balita_id' => $peserta->balita_id,
+                'presence_status' => 'hadir',
+            ]);
+        }
         Presensi::factory()->count(2)->create(['jadwal_id' => $jadwal->id, 'presence_status' => 'tidak_hadir']);
-        Reservasi::factory()->count(10)->create(['jadwal_id' => $jadwal->id, 'status' => 'dikonfirmasi']);
 
         $rekap = $this->service->getRekapPresensi($jadwal->id);
 
@@ -143,7 +149,46 @@ class PresensiServiceTest extends TestCase
         $this->assertSame(2, $rekap['tidak_hadir']);
         $this->assertSame(7, $rekap['total_presensi']);
         $this->assertSame(10, $rekap['total_reservasi']);
+        $this->assertSame(0, $rekap['hadir_tanpa_reservasi']);
         $this->assertSame(30, $rekap['kuota']);
         $this->assertEquals(50.0, $rekap['persentase_kehadiran']);
+    }
+
+    public function test_rekap_separates_reservation_attendance_from_walk_in(): void
+    {
+        $jadwal = JadwalPosyandu::factory()->create(['kuota_jadwal' => 20]);
+        $reservasi = Reservasi::factory()->create(['jadwal_id' => $jadwal->id, 'status' => 'dikonfirmasi']);
+        $datangLangsung = Balita::factory()->create();
+
+        Presensi::factory()->create([
+            'jadwal_id' => $jadwal->id,
+            'balita_id' => $reservasi->balita_id,
+            'presence_status' => 'hadir',
+        ]);
+        Presensi::factory()->create([
+            'jadwal_id' => $jadwal->id,
+            'balita_id' => $datangLangsung->id,
+            'presence_status' => 'hadir',
+        ]);
+
+        $rekap = $this->service->getRekapPresensi($jadwal->id);
+
+        $this->assertSame(2, $rekap['hadir']);
+        $this->assertSame(1, $rekap['hadir_tanpa_reservasi']);
+        $this->assertSame(1, $rekap['total_reservasi']);
+        $this->assertEquals(100.0, $rekap['persentase_kehadiran']);
+    }
+
+    public function test_rekap_without_reservations_has_no_reservation_attendance_rate(): void
+    {
+        $jadwal = JadwalPosyandu::factory()->create(['kuota_jadwal' => 20]);
+        Presensi::factory()->create(['jadwal_id' => $jadwal->id, 'presence_status' => 'hadir']);
+
+        $rekap = $this->service->getRekapPresensi($jadwal->id);
+
+        $this->assertSame(1, $rekap['hadir']);
+        $this->assertSame(1, $rekap['hadir_tanpa_reservasi']);
+        $this->assertSame(0, $rekap['total_reservasi']);
+        $this->assertNull($rekap['persentase_kehadiran']);
     }
 }

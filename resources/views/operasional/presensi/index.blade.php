@@ -68,7 +68,7 @@
 
     <!-- Session Info & Rekap Bar -->
     @if($rekap)
-    <div id="presensi-summary" class="grid grid-cols-2 sm:grid-cols-4 gap-4">
+    <div id="presensi-summary" class="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-5 gap-4">
         <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-xs">
             <span class="text-[11px] font-semibold text-[#6D7A77] uppercase tracking-wider block">Total Hadir</span>
             <span class="text-2xl font-black text-emerald-600 mt-1 block">{{ $rekap['hadir'] }}</span>
@@ -78,12 +78,16 @@
             <span class="text-2xl font-black text-rose-500 mt-1 block">{{ $rekap['tidak_hadir'] }}</span>
         </div>
         <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-xs">
+            <span class="text-[11px] font-semibold text-[#6D7A77] uppercase tracking-wider block">Hadir Tanpa Reservasi</span>
+            <span class="text-2xl font-black text-teal-700 mt-1 block">{{ $rekap['hadir_tanpa_reservasi'] }}</span>
+        </div>
+        <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-xs">
             <span class="text-[11px] font-semibold text-[#6D7A77] uppercase tracking-wider block">Total Terdaftar Reservasi</span>
             <span class="text-2xl font-black text-slate-700 mt-1 block">{{ $rekap['total_reservasi'] }} / {{ $rekap['kuota'] }}</span>
         </div>
         <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-xs">
-            <span class="text-[11px] font-semibold text-[#6D7A77] uppercase tracking-wider block">Tingkat Kehadiran</span>
-            <span class="text-2xl font-black text-[#00685F] mt-1 block">{{ $rekap['persentase_kehadiran'] }}%</span>
+            <span class="text-[11px] font-semibold text-[#6D7A77] uppercase tracking-wider block">Kehadiran Peserta Reservasi</span>
+            <span class="text-2xl font-black text-[#00685F] mt-1 block">{{ $rekap['persentase_kehadiran'] === null ? '—' : $rekap['persentase_kehadiran'].'%' }}</span>
         </div>
     </div>
     @endif
