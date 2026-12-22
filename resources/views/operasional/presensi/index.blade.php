@@ -2,6 +2,26 @@
 
 @section('title', 'Presensi Posyandu & Antrean Hari Ini')
 
+@push('styles')
+<style>
+    #presensi-summary { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 1rem; }
+    #presensi-summary > div { position: relative; min-width: 0; padding: 1rem; border: 1px solid #e2e8f0; border-radius: 1rem; background: #fff; box-shadow: 0 1px 2px rgb(15 23 42 / .04); }
+    #presensi-summary > div::after { position: absolute; right: 1rem; bottom: 1rem; padding: .2rem .5rem; border-radius: 999px; font-size: .625rem; line-height: 1.4; }
+    #presensi-summary > div:nth-child(1)::after { content: 'Hadir'; color: #047857; background: #ecfdf5; }
+    #presensi-summary > div:nth-child(2)::after { content: 'Absen'; color: #be123c; background: #fff1f2; }
+    #presensi-summary > div:nth-child(3)::after { content: 'Langsung'; color: #0f766e; background: #f0fdfa; }
+    #presensi-summary > div:nth-child(1) > span:first-child { color: #047857; }
+    #presensi-summary > div:nth-child(2) > span:first-child { color: #be123c; }
+    #presensi-summary > div:nth-child(3) > span:first-child { color: #0f766e; }
+    #presensi-summary > div > span:first-child { display: block; min-height: 2.5em; font-size: .75rem; font-weight: 500; line-height: 1.4; text-transform: none; letter-spacing: normal; }
+    #presensi-summary > div > span:last-child { display: block; margin-top: .5rem; font-size: 1.625rem; font-weight: 650; line-height: 1.2; }
+    #presensi-summary > div:nth-child(-n+3) > span:last-child { padding-right: 3.5rem; }
+    @media (max-width: 1100px) { #presensi-summary { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+    @media (max-width: 640px) { #presensi-summary { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .75rem; } }
+    @media (max-width: 380px) { #presensi-summary { grid-template-columns: 1fr; } }
+</style>
+@endpush
+
 @section('content')
 <div class="space-y-6">
     <!-- Breadcrumbs -->
