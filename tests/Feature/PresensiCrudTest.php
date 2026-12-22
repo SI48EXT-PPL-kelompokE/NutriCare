@@ -48,6 +48,18 @@ class PresensiCrudTest extends TestCase
         $this->admin = User::factory()->create(['role_id' => $this->adminRole->id]);
     }
 
+    private function jadwalSaatPresensiDibuka(): JadwalPosyandu
+    {
+        $this->travelTo(now()->startOfDay()->setTime(9, 0));
+
+        return JadwalPosyandu::factory()->create([
+            'date' => now()->toDateString(),
+            'hour' => '08:00:00',
+            'jam_selesai' => '10:00:00',
+            'status' => 'aktif',
+        ]);
+    }
+
     public function test_warga_cannot_access_presensi_or_check_in(): void
     {
         $jadwal = JadwalPosyandu::factory()->create(['status' => 'aktif']);
@@ -79,7 +91,7 @@ class PresensiCrudTest extends TestCase
 
     public function test_kader_can_check_in_via_qr_json(): void
     {
-        $jadwal = JadwalPosyandu::factory()->create(['status' => 'aktif']);
+        $jadwal = $this->jadwalSaatPresensiDibuka();
         $balita = Balita::factory()->create(['qr_code' => 'NC-QR001']);
 
         $response = $this->actingAs($this->kader)
@@ -102,7 +114,7 @@ class PresensiCrudTest extends TestCase
 
     public function test_check_in_with_invalid_qr_returns_422(): void
     {
-        $jadwal = JadwalPosyandu::factory()->create(['status' => 'aktif']);
+        $jadwal = $this->jadwalSaatPresensiDibuka();
 
         $response = $this->actingAs($this->kader)
             ->postJson(route('presensi.check-in'), [
@@ -116,7 +128,7 @@ class PresensiCrudTest extends TestCase
 
     public function test_repeat_scan_returns_idempotent_status(): void
     {
-        $jadwal = JadwalPosyandu::factory()->create(['status' => 'aktif']);
+        $jadwal = $this->jadwalSaatPresensiDibuka();
         $balita = Balita::factory()->create(['qr_code' => 'NC-QR002']);
 
         // Scan pertama
@@ -138,6 +150,28 @@ class PresensiCrudTest extends TestCase
             ->assertJsonPath('is_new', false);
 
         $this->assertSame(1, Presensi::where('jadwal_id', $jadwal->id)->where('balita_id', $balita->id)->count());
+    }
+
+    public function test_future_session_cannot_be_checked_in_even_with_valid_qr(): void
+    {
+        $this->travelTo(now()->startOfDay()->setTime(9, 0));
+        $jadwal = JadwalPosyandu::factory()->create([
+            'date' => now()->addDay()->toDateString(),
+            'hour' => '08:00:00',
+            'jam_selesai' => '10:00:00',
+            'status' => 'aktif',
+        ]);
+        $balita = Balita::factory()->create(['qr_code' => 'NC-FUTURE001']);
+
+        $this->actingAs($this->kader)
+            ->postJson(route('presensi.check-in'), [
+                'jadwal_id' => $jadwal->id,
+                'qr_code' => $balita->qr_code,
+            ])
+            ->assertStatus(422)
+            ->assertJsonValidationErrors(['jadwal_id']);
+
+        $this->assertDatabaseMissing('presensi', ['jadwal_id' => $jadwal->id, 'balita_id' => $balita->id]);
     }
 
     public function test_kader_can_update_presence_status(): void

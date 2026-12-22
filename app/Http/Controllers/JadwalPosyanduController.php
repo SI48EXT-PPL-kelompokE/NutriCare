@@ -53,12 +53,32 @@ class JadwalPosyanduController extends Controller
 
         // 2. View halaman jadwal
         $nakesList = $this->nakesLookup->getActiveNakesList();
-        $jadwalList = JadwalPosyandu::with('penanggungJawab')
+        $agendaStatus = (string) $request->query('status', 'aktif');
+        if (!in_array($agendaStatus, ['aktif', 'selesai', 'dibatalkan', 'semua'], true)) {
+            $agendaStatus = 'aktif';
+        }
+
+        $jadwalQuery = JadwalPosyandu::with('penanggungJawab');
+        if ($agendaStatus === 'aktif') {
+            $jadwalQuery->where('status', 'aktif')->whereDate('date', '>=', today()->toDateString());
+        } elseif ($agendaStatus === 'selesai') {
+            $jadwalQuery->where(function ($query) {
+                $query->where('status', 'selesai')
+                    ->orWhere(function ($activeQuery) {
+                        $activeQuery->where('status', 'aktif')->whereDate('date', '<', today()->toDateString());
+                    });
+            });
+        } elseif ($agendaStatus === 'dibatalkan') {
+            $jadwalQuery->where('status', 'dibatalkan');
+        }
+
+        $jadwalList = $jadwalQuery
             ->orderBy('date', 'desc')
             ->orderBy('hour', 'asc')
-            ->paginate(15);
+            ->paginate(15)
+            ->withQueryString();
 
-        return view('operasional.jadwal.index', compact('nakesList', 'jadwalList'));
+        return view('operasional.jadwal.index', compact('nakesList', 'jadwalList', 'agendaStatus'));
     }
 
     /**
@@ -94,17 +114,28 @@ class JadwalPosyanduController extends Controller
     /**
      * Tampilkan detail jadwal posyandu.
      */
-    public function show(JadwalPosyandu $jadwal): View|JsonResponse
+    public function show(Request $request, JadwalPosyandu $jadwal): View|JsonResponse
     {
         $this->authorize('view', $jadwal);
 
-        $jadwal->load(['penanggungJawab', 'reservasi.balita', 'presensi.balita']);
+        $canViewParticipants = $request->user()->can('viewParticipants', $jadwal);
+        $jadwal->load('penanggungJawab:id,name,nip');
 
-        if (request()->wantsJson()) {
+        if ($canViewParticipants) {
+            $jadwal->load(['reservasi.balita:id,name', 'presensi.balita:id,name']);
+        }
+
+        if ($request->wantsJson()) {
             return response()->json($jadwal);
         }
 
-        return view('operasional.jadwal.show', compact('jadwal'));
+        $jadwal->loadCount('reservasi');
+
+        if ($canViewParticipants) {
+            $jadwal->reservasi->load('orangTua:id,name');
+        }
+
+        return view('operasional.jadwal.show', compact('jadwal', 'canViewParticipants'));
     }
 
     /**

@@ -19,22 +19,6 @@
         <p class="text-xs text-[#6D7A77] mt-1">Nomor surat rujukan dan QR code verifikasi keaslian akan dibuat secara otomatis oleh sistem.</p>
     </div>
 
-    <!-- Info Banner if selected balita has critical KMS -->
-    @if($selectedBalita)
-        @php
-            $latestKms = $selectedBalita->pengukuranKms->first();
-        @endphp
-        <div class="bg-amber-50 border border-amber-200 rounded-2xl p-4 flex items-start gap-3">
-            <svg class="w-5 h-5 text-amber-600 shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/>
-            </svg>
-            <div class="text-xs text-amber-900 space-y-1">
-                <p class="font-bold">Rujukan Rekomendasi KMS: {{ $selectedBalita->name }}</p>
-                <p>Pengukuran Terakhir: {{ $latestKms?->date?->format('d M Y') ?? '-' }} | BB: {{ $latestKms?->berat_badan ?? '-' }} kg, TB: {{ $latestKms?->tinggi_badan ?? '-' }} cm | Status Gizi: <span class="font-bold underline">{{ $latestKms?->status_gizi ?? 'Perlu Tindak Lanjut' }}</span></p>
-            </div>
-        </div>
-    @endif
-
     <!-- Form Section -->
     <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-xs">
         <form method="POST" action="{{ route('rujukan.store') }}" class="space-y-6">
@@ -64,7 +48,7 @@
                     @if($latestKms)
                         <div class="mt-2.5 p-3 rounded-xl bg-teal-50/70 border border-teal-100 flex items-center justify-between text-xs">
                             <span class="text-teal-900 font-semibold">Pengukuran Terakhir: {{ $latestKms->date?->format('d M Y') }} (BB: {{ $latestKms->berat_badan }} kg, TB: {{ $latestKms->tinggi_badan }} cm)</span>
-                            <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-teal-100 text-teal-800">{{ $latestKms->status_gizi ?? 'Hasil KMS Terlampir' }}</span>
+                            <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-teal-100 text-teal-800">{{ $latestKms->status_gizi?->label() ?? 'Status gizi belum tercatat' }}</span>
                         </div>
                     @else
                         <div class="mt-2.5 p-3 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-800">
@@ -90,7 +74,7 @@
                 <label for="alasan" class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-2">
                     Alasan Rujukan / Diagnosa Awal / Riwayat Klinis <span class="text-rose-500">*</span>
                 </label>
-                <textarea name="alasan" id="alasan" rows="4" required placeholder="Jelaskan indikasi medis, hasil pemantauan KMS, penurunan berat badan berturut-turut, atau kondisi klinis balita yang melatarbelakangi rujukan..." class="w-full text-xs rounded-xl border-slate-200 bg-slate-50 font-medium text-slate-800 p-3 focus:ring-teal-500 focus:border-teal-500 @error('alasan') border-rose-400 @enderror">{{ old('alasan', $selectedBalita ? 'Indikasi gizi buruk/gangguan pertumbuhan berdasarkan pemantauan KMS. Memerlukan evaluasi dokter spesialis anak di faskes lanjutan.' : '') }}</textarea>
+                <textarea name="alasan" id="alasan" rows="4" required placeholder="Jelaskan hasil pemeriksaan atau temuan KMS yang mendasari rujukan." class="w-full text-xs rounded-xl border-slate-200 bg-slate-50 font-medium text-slate-800 p-3 focus:ring-teal-500 focus:border-teal-500 @error('alasan') border-rose-400 @enderror">{{ old('alasan') }}</textarea>
                 @error('alasan')
                     <p class="text-[11px] text-rose-500 font-semibold mt-1">{{ $message }}</p>
                 @enderror

@@ -39,16 +39,25 @@ class ReservasiController extends Controller
             $query->where('orang_tua_id', $orangTuaId);
         }
 
-        if ($request->filled('jadwal_id')) {
-            $query->where('jadwal_id', (int) $request->jadwal_id);
+        $filters = array_filter(
+            $request->only(['jadwal_id', 'status', 'search']),
+            static fn ($value) => is_scalar($value) && filled($value)
+        );
+
+        if (isset($filters['jadwal_id'])) {
+            $query->where('jadwal_id', (int) $filters['jadwal_id']);
         }
 
-        if ($request->filled('status')) {
-            $query->where('status', $request->status);
+        if (isset($filters['status'])) {
+            if ($filters['status'] !== 'semua') {
+                $query->where('status', $filters['status']);
+            }
+        } else {
+            $query->where('status', '!=', 'selesai');
         }
 
-        if ($request->filled('search')) {
-            $search = trim((string) $request->search);
+        if (isset($filters['search'])) {
+            $search = trim((string) $filters['search']);
             $query->whereHas('balita', function ($bq) use ($search) {
                 $bq->where('name', 'like', "%{$search}%")
                     ->orWhere('qr_code', 'like', "%{$search}%");
@@ -63,7 +72,7 @@ class ReservasiController extends Controller
             return response()->json($reservasiList);
         }
 
-        return view('operasional.reservasi.index', compact('reservasiList', 'jadwalList', 'availableJadwal', 'isWarga'));
+        return view('operasional.reservasi.index', compact('reservasiList', 'jadwalList', 'availableJadwal', 'isWarga', 'filters'));
     }
 
     /**
@@ -80,6 +89,7 @@ class ReservasiController extends Controller
             ->where('date', '>=', now()->toDateString())
             ->orderBy('date', 'asc')
             ->get();
+        $selectedJadwalId = $jadwalList->firstWhere('id', (int) $request->query('jadwal_id'))?->id;
 
         if ($isWarga) {
             $balitaList = $user->orangTua?->balita ?? collect();
@@ -87,7 +97,7 @@ class ReservasiController extends Controller
             $balitaList = Balita::with('orangTua')->orderBy('name', 'asc')->get();
         }
 
-        return view('operasional.reservasi.create', compact('jadwalList', 'balitaList', 'isWarga'));
+        return view('operasional.reservasi.create', compact('jadwalList', 'balitaList', 'isWarga', 'selectedJadwalId'));
     }
 
     /**
@@ -177,7 +187,7 @@ class ReservasiController extends Controller
         }
 
         return redirect()
-            ->route('reservasi.index')
+            ->route('reservasi.index', $request->only(['jadwal_id', 'status', 'search']))
             ->with('success', 'Reservasi kunjungan berhasil dibatalkan.');
     }
 

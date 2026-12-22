@@ -19,7 +19,13 @@ class SuratRujukan extends Model
         'status_follow_up',
         'alasan',
         'qr_verification_code',
+        'kms_snapshot',
     ];
+
+    protected function casts(): array
+    {
+        return ['kms_snapshot' => 'array'];
+    }
 
     public function balita()
     {

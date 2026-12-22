@@ -68,9 +68,9 @@ class ReservasiService
                 ]);
             }
 
-            if ($jadwal->date->isPast() && !$jadwal->date->isToday()) {
+            if (!$jadwal->starts_at || now(config('app.timezone', 'Asia/Jakarta'))->gte($jadwal->starts_at)) {
                 throw ValidationException::withMessages([
-                    'jadwal_id' => 'Tidak dapat melakukan reservasi pada jadwal yang telah lewat.',
+                    'jadwal_id' => 'Tidak dapat melakukan reservasi pada sesi yang sudah dimulai.',
                 ]);
             }
 
@@ -88,10 +88,7 @@ class ReservasiService
             }
 
             // Hitung kuota terpakai di bawah pessimistic lock
-            $activeCount = Reservasi::where('jadwal_id', $jadwal->id)
-                ->where('status', '!=', 'dibatalkan')
-                ->lockForUpdate()
-                ->count();
+            $activeCount = $jadwal->occupiedSlots();
 
             if ($activeCount >= $jadwal->kuota_jadwal) {
                 throw ValidationException::withMessages([
@@ -148,9 +145,9 @@ class ReservasiService
                 ]);
             }
 
-            if ($newJadwal->date->isPast() && !$newJadwal->date->isToday()) {
+            if (!$newJadwal->starts_at || now(config('app.timezone', 'Asia/Jakarta'))->gte($newJadwal->starts_at)) {
                 throw ValidationException::withMessages([
-                    'new_jadwal_id' => 'Tidak dapat memindahkan reservasi ke jadwal yang telah lewat.',
+                    'new_jadwal_id' => 'Tidak dapat memindahkan reservasi ke sesi yang sudah dimulai.',
                 ]);
             }
 
@@ -169,10 +166,7 @@ class ReservasiService
             }
 
             // Cek kuota jadwal tujuan
-            $newActiveCount = Reservasi::where('jadwal_id', $newJadwalId)
-                ->where('status', '!=', 'dibatalkan')
-                ->lockForUpdate()
-                ->count();
+            $newActiveCount = $newJadwal->occupiedSlots();
 
             if ($newActiveCount >= $newJadwal->kuota_jadwal) {
                 throw ValidationException::withMessages([
