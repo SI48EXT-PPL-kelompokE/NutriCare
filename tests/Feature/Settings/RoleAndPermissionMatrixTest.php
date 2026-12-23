@@ -304,4 +304,38 @@ class RoleAndPermissionMatrixTest extends TestCase
             'module_name' => 'stok_gudang',
         ]);
     }
+
+    /**
+     * Skenario 9 (KF-05): Pesan kesalahan validasi role pengguna tampil dalam bahasa Indonesia.
+     */
+    public function test_kf05_role_validation_returns_localized_indonesian_errors(): void
+    {
+        $admin = $this->administrator();
+        $kaderRole = Role::firstOrCreate(['name_role' => 'Kader Posyandu']);
+        Role::create(['name_role' => 'Operator Posyandu']);
+
+        $this->actingAs($admin);
+
+        // Nama role kosong
+        $this->post(route('settings.roles.store'), ['name_role' => ''])
+            ->assertSessionHasErrors(['name_role' => 'Nama role wajib diisi.']);
+
+        // Duplikat nama role kustom
+        $this->post(route('settings.roles.store'), ['name_role' => 'Operator Posyandu'])
+            ->assertSessionHasErrors(['name_role' => 'Nama role sudah terdaftar.']);
+
+        // Nama bentrok dengan role bawaan sistem
+        $this->post(route('settings.roles.store'), ['name_role' => 'Kader Posyandu'])
+            ->assertSessionHasErrors(['name_role' => 'Nama role sudah terdaftar.']);
+
+        // Upaya mengubah nama role bawaan sistem
+        $this->patch(route('settings.roles.update', $kaderRole), ['name_role' => 'Kader Baru'])
+            ->assertSessionHasErrors(['name_role' => 'Nama role bawaan sistem tidak dapat diubah.']);
+
+        // Deskripsi melebihi batas 1000 karakter
+        $this->post(route('settings.roles.store'), [
+            'name_role' => 'Role Deskripsi Panjang',
+            'description' => str_repeat('a', 1001),
+        ])->assertSessionHasErrors(['description' => 'Deskripsi role maksimal 1000 karakter.']);
+    }
 }

@@ -85,6 +85,15 @@ class RoleController extends Controller
                 ? ['prohibited']
                 : ['required', 'string', 'max:255', $name, Rule::notIn(Role::SYSTEM_NAMES)],
             'description' => ['nullable', 'string', 'max:1000'],
+        ], [
+            'name_role.required' => 'Nama role wajib diisi.',
+            'name_role.string' => 'Nama role harus berupa teks.',
+            'name_role.max' => 'Nama role maksimal 255 karakter.',
+            'name_role.unique' => 'Nama role sudah terdaftar.',
+            'name_role.not_in' => 'Nama role tidak boleh sama dengan role bawaan sistem.',
+            'name_role.prohibited' => 'Nama role bawaan sistem tidak dapat diubah.',
+            'description.string' => 'Deskripsi role harus berupa teks.',
+            'description.max' => 'Deskripsi role maksimal 1000 karakter.',
         ]);
     }
 }
