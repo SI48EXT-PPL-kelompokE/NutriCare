@@ -344,4 +344,39 @@ class AkunPetugasCrudTest extends TestCase
             ->assertForbidden()
             ->assertSee('Akses Ditolak');
     }
+
+    /**
+     * Skenario 9 (KF-04): Pesan kesalahan validasi akun petugas tampil dalam bahasa Indonesia.
+     */
+    public function test_validation_errors_are_returned_in_indonesian_for_invalid_staff_account_payload(): void
+    {
+        $admin = $this->administrator();
+        $this->actingAs($admin);
+
+        // Input kosong seluruh field wajib
+        $this->post(route('settings.accounts.store'), [])
+            ->assertSessionHasErrors([
+                'name' => 'Nama lengkap petugas wajib diisi.',
+                'username' => 'Username wajib diisi.',
+                'email' => 'Email wajib diisi.',
+                'password' => 'Password wajib diisi.',
+                'role_id' => 'Role petugas wajib dipilih.',
+                'active_status' => 'Status aktif akun wajib dipilih.',
+            ]);
+
+        // Format username mengandung spasi/simbol, email tidak valid, password < 8 karakter, role tidak ada
+        $this->post(route('settings.accounts.store'), [
+            'name' => 'Petugas Salah Format',
+            'username' => 'nama pakai spasi!',
+            'email' => 'bukan-email',
+            'password' => '12345',
+            'role_id' => 999999,
+            'active_status' => '1',
+        ])->assertSessionHasErrors([
+            'username' => 'Username hanya boleh berisi huruf, angka, titik, garis bawah, atau tanda hubung.',
+            'email' => 'Format email tidak valid.',
+            'password' => 'Password minimal 8 karakter.',
+            'role_id' => 'Role petugas yang dipilih tidak valid.',
+        ]);
+    }
 }
