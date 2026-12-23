@@ -216,6 +216,10 @@ class DistribusiPmtCrudTest extends TestCase
         $pdfRes->assertStatus(200);
         $this->assertStringContainsString('application/pdf', (string) $pdfRes->headers->get('content-type'));
         $this->assertStringStartsWith('%PDF-', (string) $pdfRes->getContent());
+
+        $downloadRes = $this->get(route('pmt.distribusi.bast-pdf', ['distribusi' => $distribusi, 'download' => 1]));
+        $downloadRes->assertStatus(200);
+        $this->assertStringContainsString('attachment', (string) $downloadRes->headers->get('content-disposition'));
     }
 
     public function test_save_signature_updates_digital_signature_on_distribution(): void
@@ -242,6 +246,12 @@ class DistribusiPmtCrudTest extends TestCase
 
         $distribusi->refresh();
         $this->assertEquals(self::TINY_PNG_DATA_URI, $distribusi->signature_data);
+
+        // Uji penolakan format signature tidak valid
+        $invalidRes = $this->patch(route('pmt.distribusi.signature', $distribusi), [
+            'signature_data' => 'bukan-format-base64-gambar',
+        ]);
+        $invalidRes->assertSessionHasErrors(['signature_data']);
     }
 
     public function test_update_and_destroy_adjust_and_restore_stock_correctly(): void
