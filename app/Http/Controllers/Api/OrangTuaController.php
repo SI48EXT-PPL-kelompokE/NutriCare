@@ -38,6 +38,14 @@ class OrangTuaController extends Controller
             $query->where('pregnancy_status', $request->query('pregnancy_status'));
         }
 
+        // Filter wilayah / alamat domisili jika disertakan
+        if ($request->filled('wilayah')) {
+            $wilayah = trim((string) $request->query('wilayah'));
+            if ($wilayah !== '' && $wilayah !== 'all') {
+                $query->where('alamat', 'like', "%{$wilayah}%");
+            }
+        }
+
         // Filter status kepemilikan akun (has_account: true/false)
         if ($request->has('has_account')) {
             if ($request->boolean('has_account')) {

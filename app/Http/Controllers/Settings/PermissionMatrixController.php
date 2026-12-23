@@ -14,15 +14,23 @@ use Illuminate\View\View;
 class PermissionMatrixController extends Controller
 {
     private const MODULES = [
+        'dashboard' => 'Dashboard',
         'balita' => 'Data Balita',
         'orang_tua' => 'Data Orang Tua',
         'kms' => 'KMS Digital',
         'imunisasi' => 'Imunisasi',
         'vitamin' => 'Vitamin & Suplemen',
         'paket_pmt' => 'Paket PMT',
+        'stok_gudang' => 'Stok Gudang PMT',
+        'distribusi_pmt' => 'Distribusi PMT',
+        'jadwal' => 'Jadwal Posyandu',
+        'presensi' => 'Presensi QR',
+        'reservasi' => 'Reservasi Kunjungan',
+        'rujukan' => 'Surat Rujukan',
         'artikel' => 'Artikel Edukasi',
         'konseling' => 'Konseling Gizi',
         'pengaduan' => 'Pengaduan Warga',
+        'laporan' => 'Laporan & Ekspor',
     ];
 
     private const ACTIONS = [

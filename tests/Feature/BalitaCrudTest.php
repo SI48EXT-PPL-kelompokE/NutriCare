@@ -804,7 +804,7 @@ class BalitaCrudTest extends TestCase
             ->assertSee('26 Bulan')
             ->assertSee('QR Identitas Ahmad Rayhan')
             ->assertSee('Lihat KMS')
-            ->assertSee('Integrasi KMS belum tersedia')
+            ->assertSee('Lihat KMS Digital')
             ->assertSee('Lihat Detail')
             ->assertSee('Edit Data Balita')
             ->assertSee('Hapus Data Balita')
