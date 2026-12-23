@@ -17,6 +17,25 @@ class UpdateOrangTuaRequest extends FormRequest
     }
 
     /**
+     * Normalisasi spasi berlebih pada field profil tanpa menyentuh field NIK.
+     */
+    protected function prepareForValidation(): void
+    {
+        $normalized = [];
+
+        foreach (['name', 'alamat', 'kontak'] as $field) {
+            $value = $this->input($field);
+            if (is_string($value)) {
+                $normalized[$field] = trim((string) preg_replace('/\s+/', ' ', $value));
+            }
+        }
+
+        if ($normalized !== []) {
+            $this->merge($normalized);
+        }
+    }
+
+    /**
      * Get the validation rules that apply to the request.
      *
      * @return array<string, \Illuminate\Contracts\Validation\ValidationRule|array<mixed>|string>

@@ -454,4 +454,37 @@ class OrangTuaNikValidationTest extends TestCase
         $this->assertDatabaseCount('orang_tua', 0);
         $this->assertDatabaseCount('users', 1);
     }
+
+    /**
+     * Skenario 15 (KF-07): Normalisasi spasi berlebih pada field profil (name, alamat, kontak)
+     * saat CREATE dan UPDATE tanpa mengubah aturan ketat NIK.
+     */
+    public function test_15_kf07_profile_fields_normalize_excessive_whitespace_on_create_and_update(): void
+    {
+        $createResponse = $this->postJson('/api/orang-tua', $this->validPayload([
+            'nik' => '3201015505920088',
+            'name' => '  Siti   Aminah  ',
+            'alamat' => '  Jl.  Melati   No. 10,   RT 01/RW 02 ',
+            'kontak' => '  0812  3456 7890  ',
+        ]));
+
+        $createResponse->assertStatus(201)
+            ->assertJsonPath('data.name', 'Siti Aminah')
+            ->assertJsonPath('data.alamat', 'Jl. Melati No. 10, RT 01/RW 02')
+            ->assertJsonPath('data.kontak', '0812 3456 7890');
+
+        $id = $createResponse->json('data.id');
+
+        $updateResponse = $this->putJson("/api/orang-tua/{$id}", $this->validPayload([
+            'nik' => '3201015505920088',
+            'name' => '  Siti   Rahmawati  ',
+            'alamat' => '  Jl.   Mawar   No. 5 ',
+            'kontak' => '  0813  9999 0000  ',
+        ]));
+
+        $updateResponse->assertStatus(200)
+            ->assertJsonPath('data.name', 'Siti Rahmawati')
+            ->assertJsonPath('data.alamat', 'Jl. Mawar No. 5')
+            ->assertJsonPath('data.kontak', '0813 9999 0000');
+    }
 }
