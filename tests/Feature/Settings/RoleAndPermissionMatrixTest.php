@@ -338,4 +338,42 @@ class RoleAndPermissionMatrixTest extends TestCase
             'description' => str_repeat('a', 1001),
         ])->assertSessionHasErrors(['description' => 'Deskripsi role maksimal 1000 karakter.']);
     }
+
+    /**
+     * Skenario 10 (KF-06): Validasi menolak modul/aksi tidak valid, role tidak ditemukan (409),
+     * dan tetap aman ketika tidak ada perubahan yang dikirim.
+     */
+    public function test_kf06_matrix_rejects_invalid_module_action_and_missing_role_gracefully(): void
+    {
+        $admin = $this->administrator();
+        $kaderRole = Role::firstOrCreate(['name_role' => 'Kader Posyandu']);
+
+        $this->actingAs($admin);
+
+        // Modul tidak dikenal
+        $this->put(route('settings.permissions.update'), [
+            'changes' => [
+                ['role_id' => $kaderRole->id, 'module' => 'modul_ngasal', 'action' => 'can_view', 'enabled' => '1'],
+            ],
+        ])->assertSessionHasErrors(['changes.0.module' => 'Modul hak akses yang dipilih tidak valid.']);
+
+        // Aksi tidak dikenal
+        $this->put(route('settings.permissions.update'), [
+            'changes' => [
+                ['role_id' => $kaderRole->id, 'module' => 'balita', 'action' => 'can_hack', 'enabled' => '1'],
+            ],
+        ])->assertSessionHasErrors(['changes.0.action' => 'Jenis aksi hak akses tidak valid.']);
+
+        // Role sudah tidak ada di database -> 409 Conflict
+        $this->put(route('settings.permissions.update'), [
+            'changes' => [
+                ['role_id' => 999999, 'module' => 'balita', 'action' => 'can_view', 'enabled' => '1'],
+            ],
+        ])->assertStatus(409);
+
+        // Tanpa perubahan -> tetap berhasil redirect normal
+        $this->put(route('settings.permissions.update'), ['changes' => []])
+            ->assertRedirect(route('settings.permissions.index'))
+            ->assertSessionHas('success', 'Matriks hak akses disimpan.');
+    }
 }

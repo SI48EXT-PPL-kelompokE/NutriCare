@@ -61,6 +61,16 @@ class PermissionMatrixController extends Controller
             'changes.*.module' => ['required', Rule::in(array_keys(self::MODULES))],
             'changes.*.action' => ['required', Rule::in(array_keys(self::ACTIONS))],
             'changes.*.enabled' => ['required', 'boolean'],
+        ], [
+            'changes.array' => 'Format daftar perubahan hak akses tidak valid.',
+            'changes.*.role_id.required' => 'Role pada perubahan hak akses wajib ditentukan.',
+            'changes.*.role_id.integer' => 'ID role pada perubahan hak akses tidak valid.',
+            'changes.*.module.required' => 'Modul hak akses wajib ditentukan.',
+            'changes.*.module.in' => 'Modul hak akses yang dipilih tidak valid.',
+            'changes.*.action.required' => 'Jenis aksi hak akses wajib ditentukan.',
+            'changes.*.action.in' => 'Jenis aksi hak akses tidak valid.',
+            'changes.*.enabled.required' => 'Status aktif hak akses wajib ditentukan.',
+            'changes.*.enabled.boolean' => 'Status aktif hak akses harus bernilai ya atau tidak.',
         ]);
 
         DB::transaction(function () use ($data) {
