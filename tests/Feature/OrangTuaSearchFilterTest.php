@@ -150,4 +150,34 @@ class OrangTuaSearchFilterTest extends TestCase
             ->assertJsonCount(1, 'data')
             ->assertJsonPath('data.0.name', 'Siti Aminah');
     }
+
+    /**
+     * Skenario 6 (KF-09): Tombol Reset Filter tampil saat filter aktif, hasil kosong tampil ramah,
+     * dan alias parameter legacy 'posyandu' tetap didukung.
+     */
+    public function test_reset_filter_button_empty_result_state_and_legacy_posyandu_alias(): void
+    {
+        // Tanpa filter aktif -> tombol Reset Filter tidak tampil
+        $this->get(route('kependudukan.orang-tua.index'))
+            ->assertOk()
+            ->assertDontSee('Reset Filter');
+
+        // Pencarian tanpa hasil -> pesan kosong ramah & tombol Reset Filter muncul
+        $this->get(route('kependudukan.orang-tua.index', ['search' => 'TidakAdaNamaIni']))
+            ->assertOk()
+            ->assertSee('Tidak ada data orang tua ditemukan.')
+            ->assertSee('Reset Filter');
+
+        $this->getJson('/api/orang-tua?search=TidakAdaNamaIni')
+            ->assertOk()
+            ->assertJsonCount(0, 'data');
+
+        // Alias parameter legacy ?posyandu=Cimahi tetap menyaring alamat
+        $this->get(route('kependudukan.orang-tua.index', ['posyandu' => 'Cimahi']))
+            ->assertOk()
+            ->assertSee('Rina Marlina')
+            ->assertDontSee('Siti Aminah')
+            ->assertDontSee('Nurul Hidayah')
+            ->assertSee('Reset Filter');
+    }
 }

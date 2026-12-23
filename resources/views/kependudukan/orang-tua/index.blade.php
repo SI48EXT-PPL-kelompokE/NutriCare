@@ -115,6 +115,16 @@
                     <option value="{{ $w }}" {{ $selectedWilayah === $w ? 'selected' : '' }}>{{ $w }}</option>
                 @endforeach
             </select>
+
+            @if (request()->filled('search') || (request()->filled('status') && request('status') !== 'all') || ($selectedWilayah !== '' && $selectedWilayah !== 'all'))
+                <a
+                    href="{{ route('kependudukan.orang-tua.index') }}"
+                    title="Reset Filter"
+                    class="px-3 py-2 border border-slate-200 rounded-lg text-xs font-semibold text-slate-600 bg-white hover:bg-slate-50 hover:text-slate-900 transition-colors"
+                >
+                    Reset Filter
+                </a>
+            @endif
         </x-search-form>
 
         <!-- Right Buttons: Ekspor & Tambah -->
