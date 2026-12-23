@@ -218,4 +218,77 @@ class RoleProtectionMiddlewareTest extends TestCase
             ->assertOk()
             ->assertSee('ok');
     }
+
+    /**
+     * AC-2 & AC-3: Aksi tulis (POST/PUT) lintas modul ditolak 403 bagi role tanpa hak akses.
+     */
+    public function test_write_actions_across_modules_are_blocked_for_unauthorized_roles(): void
+    {
+        $unauthorizedRole = Role::create(['name_role' => 'Role Tanpa Izin Tulis']);
+        $unauthorizedUser = User::factory()->create([
+            'role_id' => $unauthorizedRole->id,
+            'active_status' => true,
+        ]);
+
+        $warga = $this->userWithPermissions(Role::RESIDENT, [
+            'artikel' => ['can_view'],
+        ]);
+
+        foreach ([$unauthorizedUser, $warga] as $user) {
+            $this->actingAs($user);
+
+            // Endpoint API tulis -> JSON 403
+            $this->postJson('/api/balita', [])->assertForbidden()->assertJsonStructure(['message']);
+            $this->postJson('/api/orang-tua', [])->assertForbidden()->assertJsonStructure(['message']);
+
+            // Endpoint web tulis lintas modul -> 403 halaman Akses Ditolak
+            foreach ([
+                ['POST', route('settings.accounts.store')],
+                ['POST', route('settings.roles.store')],
+                ['PUT', route('settings.permissions.update')],
+                ['POST', route('pmt.paket.store')],
+                ['POST', route('pmt.stok.store')],
+                ['POST', route('presensi.check-in')],
+            ] as [$method, $url]) {
+                $this->call($method, $url)
+                    ->assertForbidden()
+                    ->assertSee('Akses Ditolak')
+                    ->assertSee('Kembali ke Halaman Utama');
+            }
+        }
+    }
+
+    /**
+     * AC-2: Middleware alias 'role' mengembalikan JSON 401/403 untuk request API
+     * dan menampilkan seluruh elemen halaman kustom 403 untuk request web.
+     */
+    public function test_role_middleware_alias_returns_json_401_and_403_for_api_and_complete_403_view_for_web(): void
+    {
+        Route::middleware(['web', 'role:Admin / Kepala Puskesmas'])
+            ->get('/_test/api-or-web-admin', fn () => response()->json(['status' => 'ok']));
+
+        $kader = $this->userWithPermissions('Kader Posyandu', []);
+
+        // Guest dengan Accept: application/json -> JSON 401
+        $this->getJson('/_test/api-or-web-admin')
+            ->assertUnauthorized()
+            ->assertJson(['message' => 'Unauthenticated.']);
+
+        // Role non-admin dengan Accept: application/json -> JSON 403
+        $this->actingAs($kader)
+            ->getJson('/_test/api-or-web-admin')
+            ->assertForbidden()
+            ->assertJsonStructure(['message']);
+
+        // Role non-admin melalui browser (web) -> halaman kustom 403 lengkap
+        $this->actingAs($kader)
+            ->get('/_test/api-or-web-admin')
+            ->assertForbidden()
+            ->assertSee('Kode Error 403')
+            ->assertSee('Portal NutriCare')
+            ->assertSee('Akses Ditolak')
+            ->assertSee('Kembali ke Halaman Utama')
+            ->assertSee('Halaman Sebelumnya')
+            ->assertSee('Keluar');
+    }
 }
