@@ -46,7 +46,7 @@
             status.hidden = false;
             status.textContent = 'Memuat QR Code…';
 
-            const image = new Image(176, 176);
+            const image = new Image(256, 256);
             image.hidden = true;
             image.alt = 'QR Identitas Balita';
             imageContainer.replaceChildren(image);
