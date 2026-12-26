@@ -203,4 +203,53 @@ class PmtStockServiceTest extends TestCase
         $this->assertFalse($this->service->isNearExpiry($safeBatch));
         $this->assertFalse($this->service->isCriticalStock($safeBatch));
     }
+
+    public function test_record_stock_in_accumulates_qty_when_batch_already_exists(): void
+    {
+        $barang = $this->createDummyBarang(50);
+
+        $first = $this->service->recordStockIn([
+            'barang_id' => $barang->id,
+            'no_batch' => 'BTC-ACC-01',
+            'date_in' => Carbon::today()->subDays(3)->toDateString(),
+            'exp_date' => Carbon::today()->addMonths(4)->toDateString(),
+            'stock_qty' => 80,
+        ]);
+
+        $second = $this->service->recordStockIn([
+            'barang_id' => $barang->id,
+            'no_batch' => 'BTC-ACC-01',
+            'date_in' => Carbon::today()->toDateString(),
+            'exp_date' => Carbon::today()->addMonths(4)->toDateString(),
+            'stock_qty' => 45,
+        ]);
+
+        $this->assertEquals($first->id, $second->id);
+        $this->assertEquals(125.0, (float) $second->stock_qty);
+        $this->assertEquals(125.0, $this->service->getTotalSaldoBarang($barang->id));
+    }
+
+    public function test_get_warehouse_summary_stats_returns_expected_structure_and_counts(): void
+    {
+        $barang = $this->createDummyBarang(100);
+
+        StokGudang::create([
+            'barang_id' => $barang->id,
+            'no_batch' => 'BTC-KPI-WARN',
+            'date_in' => Carbon::today()->subDays(2),
+            'exp_date' => Carbon::today()->addDays(10),
+            'stock_qty' => 30,
+        ]);
+
+        $stats = $this->service->getWarehouseSummaryStats();
+
+        $this->assertArrayHasKey('total_stok_tersedia', $stats);
+        $this->assertArrayHasKey('total_batch_aktif', $stats);
+        $this->assertArrayHasKey('mendekati_kedaluwarsa_qty', $stats);
+        $this->assertArrayHasKey('mendekati_kedaluwarsa_batches', $stats);
+        $this->assertArrayHasKey('stok_kritis_batches', $stats);
+        $this->assertArrayHasKey('tersalurkan_bulan_ini', $stats);
+        $this->assertGreaterThanOrEqual(30.0, $stats['mendekati_kedaluwarsa_qty']);
+        $this->assertGreaterThanOrEqual(1, $stats['stok_kritis_batches']);
+    }
 }

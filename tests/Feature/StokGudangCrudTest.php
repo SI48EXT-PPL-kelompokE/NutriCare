@@ -228,5 +228,65 @@ class StokGudangCrudTest extends TestCase
                 'stock_qty' => 90,
             ],
         ]);
+
+        // Uji barcode tidak ditemukan (404) dan kosong (422)
+        $this->getJson(route('pmt.stok.scan-batch', ['code' => 'TIDAK-ADA-999']))
+            ->assertStatus(404)
+            ->assertJson(['found' => false]);
+
+        $this->getJson(route('pmt.stok.scan-batch', ['code' => '']))
+            ->assertStatus(422)
+            ->assertJson(['found' => false]);
+    }
+
+    public function test_index_filters_hampir_ed_and_stok_kritis_display_warning_badges(): void
+    {
+        $barang = BarangPmt::create([
+            'nama' => 'Biskuit Filter Alert Test',
+            'kategori' => 'Makanan Jadi',
+            'unit_type' => 'kotak',
+            'min_batas_stok' => 100,
+            'energi_kcal' => 450,
+            'protein' => 10,
+            'lemak' => 12,
+            'karbohidrat' => 65,
+        ]);
+
+        StokGudang::create([
+            'barang_id' => $barang->id,
+            'no_batch' => 'BTC-ALERT-KRITIS-ED',
+            'date_in' => Carbon::today()->subDays(10),
+            'exp_date' => Carbon::today()->addDays(15), // <= 30 hari
+            'stock_qty' => 40,                          // <= 100 (kritis)
+        ]);
+
+        $resEd = $this->get(route('pmt.stok.index', ['status' => 'hampir_ed']));
+        $resEd->assertStatus(200);
+        $resEd->assertSee('BTC-ALERT-KRITIS-ED');
+        $resEd->assertSee('Sisa 15 Hari');
+
+        $resKritis = $this->get(route('pmt.stok.index', ['status' => 'stok_kritis']));
+        $resKritis->assertStatus(200);
+        $resKritis->assertSee('BTC-ALERT-KRITIS-ED');
+        $resKritis->assertSee('Stok Kritis');
+    }
+
+    public function test_destroy_sets_zero_instead_of_deleting_batch_with_distribution_history(): void
+    {
+        $stokWithHistory = StokGudang::whereHas('detailDistribusiStok')->first();
+        if (! $stokWithHistory) {
+            $this->markTestSkipped('Tidak ada batch dengan riwayat distribusi dari seeder.');
+        }
+
+        $stokWithHistory->update(['stock_qty' => 75]);
+
+        $response = $this->delete(route('pmt.stok.destroy', $stokWithHistory));
+        $response->assertRedirect(route('pmt.stok.index'));
+        $response->assertSessionHas('warning');
+
+        $this->assertDatabaseHas('stok_gudang', [
+            'id' => $stokWithHistory->id,
+            'stock_qty' => 0,
+        ]);
     }
 }

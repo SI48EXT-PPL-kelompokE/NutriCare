@@ -2,6 +2,218 @@
 
 @section('title', 'Jadwal Agenda Posyandu')
 
+@push('styles')
+<style>
+    .posyandu-calendar {
+        container: posyandu-calendar / inline-size;
+        min-width: 0;
+        padding: clamp(1rem, 2vw, 1.5rem);
+        border: 1px solid #dbe3ec;
+        border-radius: 1rem;
+        background: #fff;
+        color: #0f172a;
+    }
+
+    .posyandu-calendar__bar,
+    .posyandu-calendar__controls,
+    .posyandu-calendar__group {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: .5rem;
+    }
+
+    .posyandu-calendar__bar {
+        justify-content: space-between;
+        gap: .75rem 1rem;
+    }
+
+    .posyandu-calendar__bar + .posyandu-calendar__bar {
+        margin-top: .875rem;
+        padding-top: .875rem;
+        border-top: 1px solid #e2e8f0;
+    }
+
+    .posyandu-calendar__label { font-size: .875rem; font-weight: 650; }
+
+    .posyandu-calendar__period {
+        font-size: clamp(1.125rem, 3cqi, 1.5rem);
+        font-weight: 750;
+        letter-spacing: -.02em;
+        line-height: 1.25;
+    }
+
+    .posyandu-calendar__button,
+    .posyandu-calendar__select {
+        min-height: 2.625rem;
+        padding: .5rem 1rem;
+        border: 1px solid #cbd5e1;
+        border-radius: 999px;
+        background: #fff;
+        color: #334155;
+        font-size: .8125rem;
+        font-weight: 600;
+    }
+
+    .posyandu-calendar__select { max-width: 100%; appearance: auto; }
+
+    .posyandu-calendar__button {
+        display: inline-flex;
+        min-width: 2.5rem;
+        align-items: center;
+        justify-content: center;
+        line-height: 1.25;
+    }
+
+    .posyandu-calendar__button:hover { background: #f1f5f9; }
+
+    .posyandu-calendar__button[aria-pressed="true"] {
+        border-color: #99f6e4;
+        background: #f0fdfa;
+        color: #115e59;
+    }
+
+    .posyandu-calendar :is(a, button, select):focus-visible {
+        outline: 2px solid #0f766e;
+        outline-offset: 2px;
+    }
+
+    .posyandu-calendar__notice {
+        margin-top: .75rem;
+        padding: .625rem .75rem;
+        border-radius: .5rem;
+        background: #fff7ed;
+        color: #9a3412;
+        font-size: .8125rem;
+    }
+
+    .agenda-filter { display: flex; flex-wrap: wrap; align-items: center; gap: .625rem; }
+    .agenda-filter select,
+    .agenda-filter button {
+        min-height: 2.625rem;
+        padding: .5rem 1rem;
+        border: 1px solid #cbd5e1;
+        border-radius: 999px;
+        background: #fff;
+        color: #0f172a;
+        font-size: .875rem;
+    }
+    .agenda-filter button { border-color: #008f82; background: #008f82; color: #fff; font-weight: 650; }
+    .agenda-filter button:hover { background: #00776d; }
+    .agenda-status {
+        display: inline-flex;
+        align-items: center;
+        min-height: 1.75rem;
+        padding: .25rem .7rem;
+        border: 1px solid #86efac;
+        border-radius: 999px;
+        background: #ecfdf5;
+        color: #047857;
+        font-size: .75rem;
+        font-weight: 600;
+    }
+    .agenda-status--cancelled,
+    .agenda-status--finished { border-color: #cbd5e1; background: #f1f5f9; color: #475569; }
+
+    #posyanduCalendar {
+        --fc-border-color: #e2e8f0;
+        --fc-page-bg-color: #fff;
+        --fc-today-bg-color: #f0fdfa;
+        --fc-list-event-hover-bg-color: #f0fdfa;
+        margin-top: .875rem;
+        font-size: .8125rem;
+    }
+
+    #posyanduCalendar .fc-scrollgrid,
+    #posyanduCalendar .fc-list {
+        overflow: hidden;
+        border-radius: .625rem;
+    }
+
+    #posyanduCalendar .fc-col-header-cell,
+    #posyanduCalendar .fc-list-day th { background: #f8fafc; }
+
+    #posyanduCalendar .fc-col-header-cell-cushion,
+    #posyanduCalendar .fc-daygrid-day-number {
+        padding: .45rem;
+        color: #475569;
+        font-size: .75rem;
+        font-weight: 650;
+    }
+
+    #posyanduCalendar .fc-daygrid-day.fc-day-today .fc-daygrid-day-number {
+        margin: .25rem;
+        padding: .2rem .45rem;
+        border-radius: .375rem;
+        background: #0f766e;
+        color: #fff;
+    }
+
+    #posyanduCalendar .fc-daygrid-day-frame { min-height: 5.5rem; }
+    #posyanduCalendar .fc-daygrid-day { transition: background-color .15s ease; }
+    #posyanduCalendar .fc-daygrid-day:hover { background: #f8fafc; }
+
+    #posyanduCalendar .fc-daygrid-block-event {
+        margin: .2rem .35rem;
+        border: 0;
+        border-left: 3px solid #0f766e;
+        border-radius: .4rem;
+        background: #e0f2f1;
+    }
+
+    #posyanduCalendar .fc-daygrid-block-event.posyandu-calendar__event--cancelled { background: #f1f5f9; border-left-color: #94a3b8; }
+
+    #posyanduCalendar .fc-daygrid-block-event .fc-event-main {
+        padding: .3rem .4rem;
+        color: #134e4a;
+    }
+
+    #posyanduCalendar .posyandu-calendar__event--cancelled .fc-event-main { color: #334155; }
+    #posyanduCalendar .fc-daygrid-block-event .fc-event-main-frame { display: block; }
+    #posyanduCalendar .fc-daygrid-block-event .fc-event-time { font-size: .6875rem; }
+
+    #posyanduCalendar .fc-daygrid-block-event .fc-event-title {
+        display: -webkit-box;
+        overflow: hidden;
+        -webkit-box-orient: vertical;
+        -webkit-line-clamp: 2;
+        font-size: .75rem;
+        font-weight: 500;
+        line-height: 1.4;
+        overflow-wrap: anywhere;
+        white-space: normal;
+    }
+
+    #posyanduCalendar .fc-daygrid-more-link {
+        color: #115e59;
+        font-size: .6875rem;
+        font-weight: 650;
+    }
+
+    #posyanduCalendar .fc-list-event-title { overflow-wrap: anywhere; }
+
+    .agenda-list > div:first-child h2 { font-size: 1rem; line-height: 1.5; }
+    .agenda-list > div:first-child p { font-size: .75rem; }
+    .agenda-list .agenda-filter :is(select, button) { height: 2.625rem; font-size: .8125rem; }
+    .agenda-card { padding: 1.125rem; border-radius: .875rem; box-shadow: 0 1px 2px rgb(15 23 42 / .035); }
+    .agenda-card:hover { border-color: #99d5cc; }
+    .agenda-card h3 { margin-top: .75rem; font-size: .875rem; line-height: 1.5; font-weight: 650; }
+    .agenda-card > p { margin-top: .375rem; font-size: .8125rem; line-height: 1.5; }
+    .agenda-card > div:first-child { font-size: .6875rem; }
+    .agenda-card > div:last-child { margin-top: 1rem; padding-top: .75rem; font-size: .6875rem; }
+    .agenda-card .agenda-status { min-height: 1.5rem; padding: .15rem .6rem; font-size: .6875rem; }
+    .agenda-card > div:last-child a { display: inline-flex; align-items: center; min-height: 2rem; padding: .25rem .625rem; border: 1px solid #e2e8f0; border-radius: 999px; text-decoration: none; }
+    .agenda-card > div:last-child a:hover { background: #f0fdfa; border-color: #99d5cc; }
+
+    @container posyandu-calendar (max-width: 28rem) {
+        .posyandu-calendar__controls { width: 100%; justify-content: space-between; }
+        #posyanduCalendar .fc-daygrid-day-frame { min-height: 3rem; }
+        #posyanduCalendar .fc-daygrid-block-event .fc-event-time { display: none; }
+        #posyanduCalendar .fc-list-event > td { padding-inline: .375rem; }
+    }
+</style>
+@endpush
+
 @section('content')
 <div class="space-y-6">
     <!-- Breadcrumbs -->
@@ -18,9 +230,9 @@
             <p class="text-xs text-[#6D7A77] mt-1">Kelola kalender kegiatan, alokasi tenaga kesehatan penanggung jawab, dan kuota pengunjung posyandu.</p>
         </div>
 
-        <div class="flex items-center gap-3">
+        <div class="flex shrink-0 items-center gap-3">
             @can('create', App\Models\JadwalPosyandu::class)
-            <a href="{{ route('jadwal.create') }}" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#00685F] text-white text-xs font-bold hover:bg-[#00524B] shadow-xs transition-colors">
+            <a href="{{ route('jadwal.create') }}" class="inline-flex items-center gap-2 rounded-xl bg-teal-600 px-4 py-2.5 text-xs font-bold text-white shadow-sm transition-all hover:bg-teal-700 hover:shadow-md focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-600">
                 <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/>
                 </svg>
@@ -89,18 +301,13 @@
     </div>
     @endif
 
-    <!-- Calendar View Card -->
-    <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-xs space-y-4">
-        <div class="flex flex-col sm:flex-row sm:items-center justify-between pb-4 border-b border-slate-100 gap-4">
-            <div class="flex items-center gap-2">
-                <span class="w-2.5 h-2.5 rounded-full bg-[#00685F]"></span>
-                <h2 class="text-base font-bold text-[#0B1C30]">Kalender Kegiatan Posyandu</h2>
-            </div>
-            <!-- Filter Nakes -->
-            <div class="flex items-center gap-2">
-                <label for="filterNakes" class="text-xs font-semibold text-slate-500">Filter Nakes:</label>
-                <select id="filterNakes" class="text-xs rounded-xl border-slate-200 bg-slate-50 font-medium text-slate-800 py-2 px-3 focus:ring-teal-500 focus:border-teal-500">
-                    <option value="">Semua Nakes</option>
+    <section class="posyandu-calendar" aria-labelledby="posyanduCalendarHeading">
+        <div class="posyandu-calendar__bar">
+            <h2 id="posyanduCalendarHeading" class="posyandu-calendar__label">Kalender Kegiatan Posyandu</h2>
+            <div class="posyandu-calendar__group">
+                <label for="filterNakes" class="posyandu-calendar__label">Tenaga kesehatan</label>
+                <select id="filterNakes" class="posyandu-calendar__select">
+                    <option value="">Semua nakes</option>
                     @foreach($nakesList as $nakes)
                         <option value="{{ $nakes->id }}">{{ $nakes->name }}</option>
                     @endforeach
@@ -108,98 +315,78 @@
             </div>
         </div>
 
-        <!-- FullCalendar Container -->
-        <div id="posyanduCalendar" class="min-h-[550px] text-xs"></div>
-    </div>
-
-    <!-- Table View Section -->
-    <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-xs space-y-4">
-        <div class="border-b border-slate-100 pb-4">
-            <h2 class="text-base font-bold text-[#0B1C30]">Daftar Seluruh Jadwal Agenda</h2>
-            <p class="text-xs text-slate-500 mt-1">Daftar agenda posyandu terurut dari jadwal kegiatan terbaru.</p>
+        <div class="posyandu-calendar__bar">
+            <h3 id="posyanduCalendarPeriod" class="posyandu-calendar__period" aria-live="polite"></h3>
+            <div class="posyandu-calendar__controls">
+                <div class="posyandu-calendar__group" role="group" aria-label="Navigasi periode">
+                    <button type="button" class="posyandu-calendar__button" data-calendar-action="prev" aria-label="Periode sebelumnya">‹</button>
+                    <button type="button" class="posyandu-calendar__button" data-calendar-action="next" aria-label="Periode berikutnya">›</button>
+                    <button type="button" class="posyandu-calendar__button" data-calendar-action="today">Hari ini</button>
+                </div>
+                <div class="posyandu-calendar__group" role="group" aria-label="Tampilan kalender">
+                    <button type="button" class="posyandu-calendar__button" data-calendar-view="dayGridMonth" aria-pressed="false">Bulan</button>
+                    <button type="button" class="posyandu-calendar__button" data-calendar-view="listWeek" aria-pressed="false">Minggu</button>
+                </div>
+            </div>
         </div>
 
-        <div class="overflow-x-auto">
-            <table class="w-full text-left border-collapse">
-                <thead>
-                    <tr class="border-b border-slate-100 text-[11px] font-bold text-slate-400 uppercase tracking-wider">
-                        <th class="py-3 px-3">Kegiatan</th>
-                        <th class="py-3 px-3">Tanggal & Waktu</th>
-                        <th class="py-3 px-3">Lokasi</th>
-                        <th class="py-3 px-3">Nakes Penanggung Jawab</th>
-                        <th class="py-3 px-3 text-center">Kuota</th>
-                        <th class="py-3 px-3 text-center">Status</th>
-                        <th class="py-3 px-3 text-right">Aksi</th>
-                    </tr>
-                </thead>
-                <tbody class="divide-y divide-slate-100 text-xs">
-                    @forelse($jadwalList as $item)
-                    <tr class="hover:bg-slate-50/70 transition-colors">
-                        <td class="py-3.5 px-3 font-bold text-slate-800">
-                            <a href="{{ route('jadwal.show', $item) }}" class="hover:text-teal-700 transition-colors">
-                                {{ $item->judul }}
-                            </a>
-                        </td>
-                        <td class="py-3.5 px-3 text-slate-600">
-                            <div class="font-semibold text-slate-700">{{ $item->date ? $item->date->format('d M Y') : '-' }}</div>
-                            <div class="text-[11px] text-slate-400">{{ substr($item->hour, 0, 5) }} - {{ substr($item->jam_selesai, 0, 5) }} WIB</div>
-                        </td>
-                        <td class="py-3.5 px-3 text-slate-600">
-                            {{ $item->location }}
-                        </td>
-                        <td class="py-3.5 px-3 text-slate-700 font-medium">
-                            {{ $item->penanggungJawab?->name ?? 'Belum ditentukan' }}
-                        </td>
-                        <td class="py-3.5 px-3 text-center font-bold text-slate-800">
-                            {{ $item->kuota_jadwal }}
-                        </td>
-                        <td class="py-3.5 px-3 text-center">
-                            @if($item->status === 'aktif')
-                                <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800">
-                                    Aktif
-                                </span>
-                            @else
-                                <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-slate-200 text-slate-700">
-                                    Dibatalkan
-                                </span>
-                            @endif
-                        </td>
-                        <td class="py-3.5 px-3 text-right">
-                            <div class="inline-flex items-center gap-1.5">
-                                <a href="{{ route('jadwal.show', $item) }}" title="Lihat Detail" class="p-1.5 rounded-lg text-slate-600 hover:text-teal-600 hover:bg-teal-50 transition-colors">
-                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/>
-                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/>
-                                    </svg>
-                                </a>
+        <p id="posyanduCalendarNotice" class="posyandu-calendar__notice" role="status" hidden></p>
+        <div id="posyanduCalendar"
+             data-feed-url="{{ route('jadwal.feed') }}"
+             data-detail-url="{{ route('jadwal.show', ['jadwal' => '__agenda__']) }}"></div>
+    </section>
 
-                                @can('update', $item)
-                                <a href="{{ route('jadwal.edit', $item) }}" title="Ubah Jadwal" class="p-1.5 rounded-lg text-slate-600 hover:text-amber-600 hover:bg-amber-50 transition-colors">
-                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/>
-                                    </svg>
-                                </a>
-                                @endcan
-                            </div>
-                        </td>
-                    </tr>
-                    @empty
-                    <tr>
-                        <td colspan="7" class="py-10 text-center text-slate-400 text-xs">
-                            Belum ada jadwal kegiatan posyandu.
-                        </td>
-                    </tr>
-                    @endforelse
-                </tbody>
-            </table>
+    <!-- Agenda list -->
+    <section class="agenda-list space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-slate-200 bg-white p-4">
+            <div>
+                <h2 class="text-lg font-bold text-slate-900">Daftar Seluruh Jadwal Agenda</h2>
+                <p class="mt-1 text-sm text-slate-500">{{ $jadwalList->total() }} jadwal pada status ini</p>
+            </div>
+            <form method="GET" action="{{ route('jadwal.index') }}" class="agenda-filter">
+                <select name="status" aria-label="Filter status jadwal">
+                    <option value="aktif" @selected($agendaStatus === 'aktif')>Aktif</option>
+                    <option value="selesai" @selected($agendaStatus === 'selesai')>Selesai</option>
+                    <option value="dibatalkan" @selected($agendaStatus === 'dibatalkan')>Dibatalkan</option>
+                    <option value="semua" @selected($agendaStatus === 'semua')>Semua status</option>
+                </select>
+                <button type="submit">Filter</button>
+            </form>
+        </div>
+
+        <div class="grid gap-3 md:grid-cols-2">
+            @forelse($jadwalList as $item)
+                <article class="agenda-card flex h-full flex-col rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
+                    <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
+                        <span class="font-semibold text-slate-500">{{ $item->date?->translatedFormat('d F Y') ?? '-' }}</span>
+                        <span class="agenda-status {{ $item->status === 'dibatalkan' ? 'agenda-status--cancelled' : ($item->status === 'selesai' ? 'agenda-status--finished' : '') }}">
+                            {{ $item->status === 'aktif' ? 'Aktif' : ($item->status === 'selesai' ? 'Selesai' : 'Dibatalkan') }}
+                        </span>
+                    </div>
+                    <h3 class="mt-3 text-base font-bold leading-6 text-slate-900">
+                        <a href="{{ route('jadwal.show', $item) }}" class="hover:text-teal-700">{{ $item->judul }}</a>
+                    </h3>
+                    <p class="mt-2 text-sm font-medium text-teal-800">{{ substr($item->hour, 0, 5) }}–{{ substr($item->jam_selesai, 0, 5) }} WIB</p>
+                    <p class="mt-2 break-words text-sm leading-5 text-slate-600">{{ $item->location }}</p>
+                    <div class="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 pt-4 text-xs text-slate-500">
+                        <span>{{ $item->penanggungJawab?->name ?? 'Nakes belum ditentukan' }} <span class="mx-1 text-slate-300">•</span> Kuota {{ $item->kuota_jadwal }}</span>
+                        <div class="flex items-center gap-3 font-semibold">
+                            @can('update', $item)
+                                <a href="{{ route('jadwal.edit', $item) }}" class="text-slate-600 hover:underline">Ubah</a>
+                            @endcan
+                            <a href="{{ route('jadwal.show', $item) }}" class="text-teal-700 hover:underline">Lihat detail</a>
+                        </div>
+                    </div>
+                </article>
+            @empty
+                <div class="rounded-xl border border-slate-200 bg-white p-8 text-center text-sm text-slate-500 md:col-span-2">Belum ada jadwal kegiatan posyandu.</div>
+            @endforelse
         </div>
 
         @if($jadwalList->hasPages())
-        <div class="pt-4 border-t border-slate-100">
-            {{ $jadwalList->links() }}
-        </div>
+            <div class="rounded-xl border border-slate-200 bg-white px-4 py-3">{{ $jadwalList->links() }}</div>
         @endif
-    </div>
+    </section>
 </div>
 
 <!-- Modal Detail Event Kalender -->
@@ -250,24 +437,44 @@
 <script src="https://cdn.jsdelivr.net/npm/fullcalendar@6.1.15/index.global.min.js"></script>
 <script>
     document.addEventListener('DOMContentLoaded', function() {
-        var calendarEl = document.getElementById('posyanduCalendar');
-        var filterNakesEl = document.getElementById('filterNakes');
+        const calendarEl = document.getElementById('posyanduCalendar');
+        const filterNakesEl = document.getElementById('filterNakes');
+        const periodEl = document.getElementById('posyanduCalendarPeriod');
+        const noticeEl = document.getElementById('posyanduCalendarNotice');
+        const navigationButtons = document.querySelectorAll('[data-calendar-action]');
+        const viewButtons = document.querySelectorAll('[data-calendar-view]');
 
-        var calendar = new FullCalendar.Calendar(calendarEl, {
-            initialView: 'dayGridMonth',
+        if (!window.FullCalendar) {
+            noticeEl.textContent = 'Kalender tidak dapat dibuka. Jadwal tersedia pada daftar di bawah.';
+            noticeEl.hidden = false;
+            return;
+        }
+
+        const calendar = new FullCalendar.Calendar(calendarEl, {
+            initialView: window.matchMedia('(max-width: 640px)').matches ? 'listWeek' : 'dayGridMonth',
             locale: 'id',
-            headerToolbar: {
-                left: 'prev,next today',
-                center: 'title',
-                right: 'dayGridMonth,timeGridWeek'
+            headerToolbar: false,
+            height: 'auto',
+            fixedWeekCount: false,
+            showNonCurrentDates: false,
+            dayMaxEvents: 2,
+            eventDisplay: 'block',
+            eventTimeFormat: { hour: '2-digit', minute: '2-digit', hour12: false },
+            noEventsText: 'Tidak ada jadwal pada minggu ini.',
+            moreLinkContent: ({ num }) => '+' + num + ' lagi',
+            datesSet: ({ view }) => {
+                periodEl.textContent = view.title;
+                viewButtons.forEach(button => {
+                    button.setAttribute('aria-pressed', String(button.dataset.calendarView === view.type));
+                });
             },
-            buttonText: {
-                today: 'Hari Ini',
-                month: 'Bulan',
-                week: 'Minggu'
+            eventClassNames: ({ event }) => event.extendedProps.status !== 'aktif'
+                ? ['posyandu-calendar__event--cancelled'] : [],
+            eventDidMount: ({ el, event }) => {
+                el.title = event.title;
             },
             events: function(info, successCallback, failureCallback) {
-                var url = new URL("{{ route('jadwal.feed') }}", window.location.origin);
+                const url = new URL(calendarEl.dataset.feedUrl, window.location.origin);
                 url.searchParams.append('start', info.startStr);
                 url.searchParams.append('end', info.endStr);
                 if (filterNakesEl.value) {
@@ -284,9 +491,22 @@
                     if (!response.ok) throw new Error('Gagal memuat jadwal.');
                     return response.json();
                 })
-                .then(data => successCallback(data))
+                .then(data => {
+                    noticeEl.hidden = true;
+                    successCallback(data.map(event => {
+                        const cancelled = event.extendedProps.status !== 'aktif';
+
+                        return {
+                            ...event,
+                            backgroundColor: event.extendedProps.status === 'aktif' ? '#e0f2f1' : '#e2e8f0',
+                            borderColor: event.extendedProps.status === 'aktif' ? '#0f766e' : '#64748b',
+                            url: calendarEl.dataset.detailUrl.replace('__agenda__', encodeURIComponent(event.id))
+                        };
+                    }));
+                })
                 .catch(error => {
-                    console.error('Error fetching calendar events:', error);
+                    noticeEl.textContent = 'Jadwal kalender gagal dimuat. Coba muat ulang halaman atau lihat daftar di bawah.';
+                    noticeEl.hidden = false;
                     failureCallback(error);
                 });
             },
@@ -309,10 +529,10 @@
                     badge.textContent = 'Jadwal Aktif';
                 } else {
                     badge.className = 'inline-flex items-center px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-slate-200 text-slate-700';
-                    badge.textContent = 'Dibatalkan';
+                    badge.textContent = props.status === 'selesai' ? 'Selesai' : 'Dibatalkan';
                 }
 
-                document.getElementById('modalDetailBtn').href = "/operasional/jadwal/" + info.event.id;
+                document.getElementById('modalDetailBtn').href = info.event.url;
                 
                 var modal = document.getElementById('eventDetailModal');
                 modal.classList.remove('hidden');
@@ -321,6 +541,14 @@
         });
 
         calendar.render();
+
+        navigationButtons.forEach(button => {
+            button.addEventListener('click', () => calendar[button.dataset.calendarAction]());
+        });
+
+        viewButtons.forEach(button => {
+            button.addEventListener('click', () => calendar.changeView(button.dataset.calendarView));
+        });
 
         filterNakesEl.addEventListener('change', function() {
             calendar.refetchEvents();

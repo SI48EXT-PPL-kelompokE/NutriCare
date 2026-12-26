@@ -67,7 +67,7 @@
                         @php $penuh = $j->isFull(); @endphp
                         <label class="flex items-start justify-between p-4 rounded-xl border {{ $penuh ? 'bg-slate-100/70 border-slate-200 opacity-60 cursor-not-allowed' : 'bg-slate-50 hover:bg-teal-50/50 border-slate-200 hover:border-teal-500 cursor-pointer' }} transition-all">
                             <div class="flex items-start gap-3">
-                                <input type="radio" name="jadwal_id" value="{{ $j->id }}" {{ old('jadwal_id') == $j->id ? 'checked' : '' }} {{ $penuh ? 'disabled' : 'required' }} class="mt-1 text-teal-600 focus:ring-teal-500">
+                                <input type="radio" name="jadwal_id" value="{{ $j->id }}" {{ old('jadwal_id', $selectedJadwalId) == $j->id && !$penuh ? 'checked' : '' }} {{ $penuh ? 'disabled' : 'required' }} class="mt-1 text-teal-600 focus:ring-teal-500">
                                 <div>
                                     <span class="text-xs font-bold text-slate-800 block">{{ $j->judul }}</span>
                                     <span class="text-[11px] text-slate-500 block mt-0.5">

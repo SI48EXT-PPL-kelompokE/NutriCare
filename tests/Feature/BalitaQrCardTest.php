@@ -6,6 +6,7 @@ use App\Models\Balita;
 use App\Models\OrangTua;
 use App\Models\Role;
 use App\Models\User;
+use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Foundation\Testing\RefreshDatabaseState;
 use Illuminate\Support\Facades\Route;
@@ -166,5 +167,35 @@ class BalitaQrCardTest extends TestCase
         $role->permissions()->create(['name' => 'Balita', 'module_name' => 'balita', 'can_view' => true]);
 
         return User::factory()->create(['role_id' => $role->id, 'active_status' => $active]);
+    }
+
+    /**
+     * KF-12 + KF-11: Kartu identitas menampilkan usia otomatis dan waktu cetak WIB
+     * tanpa membocorkan data sensitif orang tua (NIK/alamat).
+     */
+    public function test_identity_card_displays_auto_calculated_age_and_print_timestamp_without_leaking_parent_pii(): void
+    {
+        Carbon::setTestNow(Carbon::create(2026, 5, 20, 10, 30, 0, 'Asia/Jakarta'));
+
+        $balita = Balita::factory()->create([
+            'name' => 'Zayan Ghani',
+            'birth_date' => '2024-03-20',
+            'jenis_kelamin' => 'L',
+            'qr_code' => 'NC-ZAYAN12345',
+        ]);
+
+        $this->actingAs($this->userWithBalitaPermission());
+
+        $response = $this->get(route('kependudukan.balita.identity-card', $balita));
+
+        $response->assertOk()
+            ->assertSee('26 Bulan')
+            ->assertSee('Dicetak: 20 Mei 2026, 10:30 WIB')
+            ->assertDontSee($balita->orangTua->nik)
+            ->assertDontSee($balita->orangTua->alamat);
+
+        $this->assertStringContainsString('no-store', (string) $response->headers->get('Cache-Control'));
+
+        Carbon::setTestNow();
     }
 }

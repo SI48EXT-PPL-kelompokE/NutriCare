@@ -12,7 +12,7 @@ class ReservasiPolicy
      */
     public function before(?User $user, string $ability): ?bool
     {
-        if ($user && $user->role?->name_role === 'Admin / Kepala Puskesmas') {
+        if ($user && $user->active_status && $user->role?->name_role === 'Admin / Kepala Puskesmas') {
             return true;
         }
 
@@ -21,11 +21,15 @@ class ReservasiPolicy
 
     public function viewAny(?User $user): bool
     {
-        if (!$user) {
+        if (! $user || ! $user->active_status) {
             return false;
         }
 
-        return true;
+        if (in_array($user->role?->name_role, ['Kader Posyandu', 'Nakes / Bidan', 'Warga / Orang Tua'], true)) {
+            return true;
+        }
+
+        return $this->hasPermission($user, 'can_view');
     }
 
     public function view(User $user, Reservasi $reservasi): bool

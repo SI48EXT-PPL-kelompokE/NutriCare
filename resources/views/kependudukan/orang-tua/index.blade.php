@@ -98,17 +98,33 @@
                 <option value="tidak_hamil" {{ request('status') == 'tidak_hamil' ? 'selected' : '' }}>Orang Tua</option>
             </select>
 
-            <!-- Filter Posyandu / RT -->
+            <!-- Filter Wilayah / RT -->
+            @php
+                $selectedWilayah = trim((string) (request('wilayah') ?? request('posyandu') ?? ''));
+            @endphp
             <select 
-                name="posyandu" 
-                class="px-3 py-2 bg-white border border-slate-200 rounded-lg text-xs text-slate-700 font-medium focus:outline-none focus:ring-2 focus:ring-teal-500"
+                name="wilayah" 
+                data-search-filter
+                class="px-3 py-2 bg-white border border-slate-200 rounded-lg text-xs text-slate-700 font-medium focus:outline-none focus:ring-2 focus:ring-teal-500 max-w-[200px]"
             >
-                <option value="">Semua Posyandu / RT</option>
-                <option value="posyandu_melati">Posyandu Melati</option>
-                <option value="posyandu_mawar">Posyandu Mawar</option>
-                <option value="posyandu_anggrek">Posyandu Anggrek</option>
-                <option value="posyandu_dahlia">Posyandu Dahlia</option>
+                <option value="">Semua Wilayah / RT</option>
+                @if ($selectedWilayah !== '' && $selectedWilayah !== 'all' && ! ($wilayahOptions ?? collect())->contains($selectedWilayah))
+                    <option value="{{ $selectedWilayah }}" selected>{{ $selectedWilayah }}</option>
+                @endif
+                @foreach(($wilayahOptions ?? collect()) as $w)
+                    <option value="{{ $w }}" {{ $selectedWilayah === $w ? 'selected' : '' }}>{{ $w }}</option>
+                @endforeach
             </select>
+
+            @if (request()->filled('search') || (request()->filled('status') && request('status') !== 'all') || ($selectedWilayah !== '' && $selectedWilayah !== 'all'))
+                <a
+                    href="{{ route('kependudukan.orang-tua.index') }}"
+                    title="Reset Filter"
+                    class="px-3 py-2 border border-slate-200 rounded-lg text-xs font-semibold text-slate-600 bg-white hover:bg-slate-50 hover:text-slate-900 transition-colors"
+                >
+                    Reset Filter
+                </a>
+            @endif
         </x-search-form>
 
         <!-- Right Buttons: Ekspor & Tambah -->

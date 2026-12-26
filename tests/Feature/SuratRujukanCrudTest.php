@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Enums\StatusGizi;
 use App\Models\Balita;
 use App\Models\PengukuranKms;
 use App\Models\Permission;
@@ -97,12 +98,59 @@ class SuratRujukanCrudTest extends TestCase
         $response->assertForbidden();
     }
 
+    public function test_kms_recommendation_shows_low_bbu_when_nutrition_status_is_missing(): void
+    {
+        PengukuranKms::where('balita_id', $this->balita->id)->update([
+            'status_gizi' => null,
+            'z_score_bbu' => -3.4,
+        ]);
+
+        $this->actingAs($this->nakes)->get(route('rujukan.index'))
+            ->assertOk()
+            ->assertSee(route('rujukan.create', ['balita_id' => $this->balita->id]))
+            ->assertSee('BB/U rendah · status gizi belum tercatat')
+            ->assertDontSee('Indikasi Gizi Buruk');
+    }
+
     public function test_nakes_can_view_create_page(): void
     {
         $response = $this->actingAs($this->nakes)->get(route('rujukan.create'));
         $response->assertOk();
         $response->assertViewIs('operasional.rujukan.create');
         $response->assertViewHas('balitaList');
+    }
+
+    public function test_nakes_can_create_an_active_referral_from_a_kms_recommendation(): void
+    {
+        PengukuranKms::where('balita_id', $this->balita->id)
+            ->update(['status_gizi' => StatusGizi::GIZI_BURUK->value]);
+
+        $createUrl = route('rujukan.create', ['balita_id' => $this->balita->id]);
+        $this->actingAs($this->nakes)
+            ->get(route('rujukan.index'))
+            ->assertOk()
+            ->assertSee($createUrl);
+
+        $form = $this->get($createUrl);
+        $form->assertOk()
+            ->assertSee('value="'.$this->balita->id.'" selected', false)
+            ->assertSee(StatusGizi::GIZI_BURUK->label());
+        $this->assertMatchesRegularExpression('/<textarea\b[^>]*\bid="alasan"[^>]*>\s*<\/textarea>/', $form->getContent());
+
+        $payload = [
+            'balita_id' => $this->balita->id,
+            'faskes_tujuan' => 'RSUD dr. Soetomo',
+            'alasan' => 'Perlu pemeriksaan lanjutan berdasarkan hasil pengukuran KMS.',
+            'status_follow_up' => 'belum',
+        ];
+        $response = $this->post(route('rujukan.store'), $payload);
+        $this->assertDatabaseHas('surat_rujukan', $payload);
+        $surat = SuratRujukan::where('balita_id', $this->balita->id)->sole();
+        $response->assertRedirect(route('rujukan.show', $surat));
+
+        $this->get(route('rujukan.index'))
+            ->assertOk()
+            ->assertDontSee($createUrl);
     }
 
     public function test_nakes_can_store_surat_rujukan(): void
@@ -233,6 +281,7 @@ class SuratRujukanCrudTest extends TestCase
         $response->assertViewIs('operasional.rujukan.verify');
         $response->assertViewHas('surat');
         $response->assertSee($surat->nomor_surat);
+        $response->assertDontSee($this->balita->name);
     }
 
     public function test_store_fails_when_balita_has_no_kms_measurement(): void
