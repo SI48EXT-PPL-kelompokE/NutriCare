@@ -8,6 +8,7 @@ use App\Models\Balita;
 use App\Models\JadwalPosyandu;
 use App\Models\Reservasi;
 use App\Services\ReservasiService;
+use App\Support\LikeEscaper;
 use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -48,7 +49,7 @@ class ReservasiController extends Controller
         }
 
         if ($request->filled('search')) {
-            $search = trim((string) $request->search);
+            $search = LikeEscaper::escape(trim((string) $request->search));
             $query->whereHas('balita', function ($bq) use ($search) {
                 $bq->where('name', 'like', "%{$search}%")
                     ->orWhere('qr_code', 'like', "%{$search}%");

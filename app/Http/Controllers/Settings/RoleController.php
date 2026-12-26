@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Settings;
 
 use App\Http\Controllers\Controller;
 use App\Models\Role;
+use App\Support\LikeEscaper;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -20,7 +21,7 @@ class RoleController extends Controller
         ]);
         $roles = Role::withCount('users')
             ->when($filters['search'] ?? null, fn ($query, $search) => $query->where(fn ($match) => $match
-                ->where('name_role', 'like', "%{$search}%")->orWhere('description', 'like', "%{$search}%")))
+                ->where('name_role', 'like', LikeEscaper::contains($search))->orWhere('description', 'like', LikeEscaper::contains($search))))
             ->when(($filters['type'] ?? null) === 'system', fn ($query) => $query->whereIn('name_role', Role::SYSTEM_NAMES))
             ->when(($filters['type'] ?? null) === 'custom', fn ($query) => $query->whereNotIn('name_role', Role::SYSTEM_NAMES))
             ->orderBy('id')->paginate(7)->withQueryString();

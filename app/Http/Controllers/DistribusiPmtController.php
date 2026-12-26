@@ -8,6 +8,7 @@ use App\Models\Balita;
 use App\Models\DistribusiPmt;
 use App\Models\PaketPmt;
 use App\Services\PmtDistributionService;
+use App\Support\LikeEscaper;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -35,6 +36,7 @@ class DistribusiPmtController extends Controller
         ]);
 
         if ($search = trim((string) $request->input('search'))) {
+            $search = LikeEscaper::escape($search);
             $query->where(function ($q) use ($search) {
                 $q->whereHas('balita', function ($bq) use ($search) {
                     $bq->where('name', 'like', "%{$search}%")

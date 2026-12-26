@@ -7,6 +7,7 @@ use App\Models\PengukuranKms;
 use App\Models\Balita;
 use App\Services\ZScoreService;
 use App\Services\StatusGiziService;
+use App\Support\LikeEscaper;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
 
@@ -23,6 +24,7 @@ class PengukuranKmsController extends Controller
 
         // Pencarian: nama balita atau nama orang tua
         if ($search = $request->input('search')) {
+            $search = LikeEscaper::escape($search);
             $query->whereHas('balita', function ($q) use ($search) {
                 $q->where('name', 'like', "%{$search}%")
                   ->orWhereHas('orangTua', function ($q2) use ($search) {

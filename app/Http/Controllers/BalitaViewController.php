@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Balita;
 use App\Models\OrangTua;
+use App\Support\LikeEscaper;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\View\View;
@@ -20,7 +21,7 @@ class BalitaViewController extends Controller
 
         // Pencarian berdasarkan nama balita, kode QR, atau nama/NIK orang tua
         if ($request->filled('search')) {
-            $search = trim((string) $request->get('search'));
+            $search = LikeEscaper::escape(trim((string) $request->get('search')));
             $query->where(function ($q) use ($search) {
                 $q->where('name', 'like', "%{$search}%")
                   ->orWhere('qr_code', 'like', "%{$search}%")

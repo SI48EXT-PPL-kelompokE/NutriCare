@@ -9,6 +9,7 @@ use App\Models\BarangPmt;
 use App\Models\DistribusiPmt;
 use App\Models\StokGudang;
 use App\Services\PmtStockService;
+use App\Support\LikeEscaper;
 use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -34,6 +35,7 @@ class StokGudangController extends Controller
 
         // Pencarian nomor batch atau nama barang
         if ($search = trim((string) $request->input('search'))) {
+            $search = LikeEscaper::escape($search);
             $query->where(function ($q) use ($search) {
                 $q->where('no_batch', 'like', "%{$search}%")
                   ->orWhereHas('barang', function ($bq) use ($search) {
@@ -278,7 +280,7 @@ class StokGudangController extends Controller
 
         $stok = StokGudang::with('barang')
             ->where('no_batch', $code)
-            ->orWhere('no_batch', 'like', "%{$code}%")
+            ->orWhere('no_batch', 'like', LikeEscaper::contains($code))
             ->orderBy('exp_date', 'asc')
             ->first();
 

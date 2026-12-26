@@ -8,6 +8,7 @@ use App\Models\Balita;
 use App\Models\PengukuranKms;
 use App\Models\SuratRujukan;
 use App\Services\SuratRujukanService;
+use App\Support\LikeEscaper;
 use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -37,7 +38,7 @@ class SuratRujukanController extends Controller
         }
 
         if ($request->filled('search')) {
-            $search = trim((string) $request->search);
+            $search = LikeEscaper::escape(trim((string) $request->search));
             $query->where(function ($q) use ($search) {
                 $q->where('nomor_surat', 'like', "%{$search}%")
                     ->orWhere('faskes_tujuan', 'like', "%{$search}%")
