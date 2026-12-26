@@ -135,6 +135,25 @@ class AccountController extends Controller
             'role_id' => ['required', 'integer', Rule::exists('roles', 'id')->whereNot('name_role', Role::RESIDENT)],
             'active_status' => ['required', 'boolean'],
             'nip' => ['nullable', 'string', 'max:255'],
+        ], [
+            'name.required' => 'Nama lengkap petugas wajib diisi.',
+            'name.max' => 'Nama lengkap petugas maksimal 255 karakter.',
+            'username.required' => 'Username wajib diisi.',
+            'username.max' => 'Username maksimal 50 karakter.',
+            'username.regex' => 'Username hanya boleh berisi huruf, angka, titik, garis bawah, atau tanda hubung.',
+            'username.unique' => 'Username sudah digunakan oleh akun lain.',
+            'email.required' => 'Email wajib diisi.',
+            'email.email' => 'Format email tidak valid.',
+            'email.max' => 'Email maksimal 255 karakter.',
+            'email.unique' => 'Email sudah digunakan oleh akun lain.',
+            'password.required' => 'Password wajib diisi.',
+            'password.min' => 'Password minimal 8 karakter.',
+            'role_id.required' => 'Role petugas wajib dipilih.',
+            'role_id.integer' => 'Role petugas tidak valid.',
+            'role_id.exists' => 'Role petugas yang dipilih tidak valid.',
+            'active_status.required' => 'Status aktif akun wajib dipilih.',
+            'active_status.boolean' => 'Status aktif akun harus bernilai aktif atau nonaktif.',
+            'nip.max' => 'NIP maksimal 255 karakter.',
         ]);
     }
 

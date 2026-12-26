@@ -14,15 +14,23 @@ use Illuminate\View\View;
 class PermissionMatrixController extends Controller
 {
     private const MODULES = [
+        'dashboard' => 'Dashboard',
         'balita' => 'Data Balita',
         'orang_tua' => 'Data Orang Tua',
         'kms' => 'KMS Digital',
         'imunisasi' => 'Imunisasi',
         'vitamin' => 'Vitamin & Suplemen',
         'paket_pmt' => 'Paket PMT',
+        'stok_gudang' => 'Stok Gudang PMT',
+        'distribusi_pmt' => 'Distribusi PMT',
+        'jadwal' => 'Jadwal Posyandu',
+        'presensi' => 'Presensi QR',
+        'reservasi' => 'Reservasi Kunjungan',
+        'rujukan' => 'Surat Rujukan',
         'artikel' => 'Artikel Edukasi',
         'konseling' => 'Konseling Gizi',
         'pengaduan' => 'Pengaduan Warga',
+        'laporan' => 'Laporan & Ekspor',
     ];
 
     private const ACTIONS = [
@@ -53,6 +61,16 @@ class PermissionMatrixController extends Controller
             'changes.*.module' => ['required', Rule::in(array_keys(self::MODULES))],
             'changes.*.action' => ['required', Rule::in(array_keys(self::ACTIONS))],
             'changes.*.enabled' => ['required', 'boolean'],
+        ], [
+            'changes.array' => 'Format daftar perubahan hak akses tidak valid.',
+            'changes.*.role_id.required' => 'Role pada perubahan hak akses wajib ditentukan.',
+            'changes.*.role_id.integer' => 'ID role pada perubahan hak akses tidak valid.',
+            'changes.*.module.required' => 'Modul hak akses wajib ditentukan.',
+            'changes.*.module.in' => 'Modul hak akses yang dipilih tidak valid.',
+            'changes.*.action.required' => 'Jenis aksi hak akses wajib ditentukan.',
+            'changes.*.action.in' => 'Jenis aksi hak akses tidak valid.',
+            'changes.*.enabled.required' => 'Status aktif hak akses wajib ditentukan.',
+            'changes.*.enabled.boolean' => 'Status aktif hak akses harus bernilai ya atau tidak.',
         ]);
 
         DB::transaction(function () use ($data) {

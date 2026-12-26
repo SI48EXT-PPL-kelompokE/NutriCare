@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Middleware\EnsureActiveSession;
+use App\Http\Middleware\EnsureRoleAccess;
 use Illuminate\Contracts\Auth\Middleware\AuthenticatesRequests;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Foundation\Application;
@@ -21,6 +22,9 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware) {
+        $middleware->alias([
+            'role' => EnsureRoleAccess::class,
+        ]);
         $middleware->web(append: [EnsureActiveSession::class]);
         $middleware->appendToPriorityList(StartSession::class, EnsureActiveSession::class);
         $middleware->appendToPriorityList(AuthenticatesRequests::class, ValidateCsrfToken::class);

@@ -178,13 +178,19 @@ Route::middleware('auth:web')->group(function () {
         ->middlewareFor('destroy', "can:access-vitamin,'delete'");
 
     Route::get('balita/{balita}/jadwal-imunisasi', [JadwalImunisasiController::class, 'show'])
+        ->middleware('can:lihatJadwal,balita')
         ->name('balita.jadwal-imunisasi');
     Route::get('balita/{balita}/kartu-imunisasi', [KartuImunisasiController::class, 'show'])
+        ->middleware('can:lihatJadwal,balita')
         ->name('balita.kartu-imunisasi');
 
     // KF-16: Grafik pertumbuhan balita (Chart.js)
-    Route::get('kms-anak-saya', [GrafikPertumbuhanController::class, 'anakSaya'])->name('kms.anak-saya');
-    Route::get('balita/{balita}/pertumbuhan', [GrafikPertumbuhanController::class, 'show'])->name('balita.pertumbuhan');
+    Route::get('kms-anak-saya', [GrafikPertumbuhanController::class, 'anakSaya'])
+        ->middleware('can:access-kms-anak-saya')
+        ->name('kms.anak-saya');
+    Route::get('balita/{balita}/pertumbuhan', [GrafikPertumbuhanController::class, 'show'])
+        ->middleware('can:lihatPertumbuhan,balita')
+        ->name('balita.pertumbuhan');
 });
 
 // Modul Kependudukan - Data Balita & Orang Tua (branch adhani)

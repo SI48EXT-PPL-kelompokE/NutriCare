@@ -27,6 +27,8 @@ class JadwalPosyanduController extends Controller
      */
     public function index(Request $request): View|JsonResponse
     {
+        $this->authorize('viewAny', JadwalPosyandu::class);
+
         // 1. Endpoint JSON Event Feed untuk FullCalendar
         if ($request->wantsJson() || $request->has('feed')) {
             $validated = $request->validate([

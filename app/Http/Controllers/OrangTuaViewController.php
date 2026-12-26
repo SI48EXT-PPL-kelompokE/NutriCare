@@ -29,6 +29,32 @@ class OrangTuaViewController extends Controller
             $query->where('pregnancy_status', $request->status);
         }
 
+        // Filter Wilayah / Alamat Domisili (mendukung param 'wilayah' atau legacy 'posyandu')
+        $wilayah = trim((string) ($request->get('wilayah') ?? $request->get('posyandu') ?? ''));
+        if ($wilayah !== '' && $wilayah !== 'all') {
+            $query->where('alamat', 'like', "%{$wilayah}%");
+        }
+
+        // Ekstrak daftar wilayah unik secara dinamis dari alamat terdaftar
+        $wilayahOptions = OrangTua::query()
+            ->whereNotNull('alamat')
+            ->pluck('alamat')
+            ->map(function (string $alamat): string {
+                $segments = array_values(array_filter(
+                    array_map('trim', explode(',', $alamat)),
+                    static fn (string $part): bool => $part !== ''
+                ));
+
+                $candidate = $segments !== [] ? end($segments) : trim($alamat);
+                $cleaned = trim((string) preg_replace('/\b\d{5}\b/', '', $candidate));
+
+                return $cleaned !== '' ? $cleaned : trim($alamat);
+            })
+            ->filter(static fn (string $item): bool => $item !== '')
+            ->unique()
+            ->sort()
+            ->values();
+
         // Perhitungan Statistik Metrik
         $totalIbuHamil = OrangTua::where('pregnancy_status', 'hamil')->count();
         $totalKepalaKeluarga = OrangTua::where('pregnancy_status', 'tidak_hamil')->count();
@@ -40,6 +66,7 @@ class OrangTuaViewController extends Controller
 
         return view('kependudukan.orang-tua.index', [
             'orangTuas' => $orangTuas,
+            'wilayahOptions' => $wilayahOptions,
             'totalIbuHamil' => $totalIbuHamil,
             'totalKepalaKeluarga' => $totalKepalaKeluarga,
             'totalOrangTua' => $totalOrangTua,

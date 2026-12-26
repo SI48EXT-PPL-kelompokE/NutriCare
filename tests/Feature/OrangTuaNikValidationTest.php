@@ -454,4 +454,77 @@ class OrangTuaNikValidationTest extends TestCase
         $this->assertDatabaseCount('orang_tua', 0);
         $this->assertDatabaseCount('users', 1);
     }
+
+    /**
+     * Skenario 15 (KF-07): Normalisasi spasi berlebih pada field profil (name, alamat, kontak)
+     * saat CREATE dan UPDATE tanpa mengubah aturan ketat NIK.
+     */
+    public function test_15_kf07_profile_fields_normalize_excessive_whitespace_on_create_and_update(): void
+    {
+        $createResponse = $this->postJson('/api/orang-tua', $this->validPayload([
+            'nik' => '3201015505920088',
+            'name' => '  Siti   Aminah  ',
+            'alamat' => '  Jl.  Melati   No. 10,   RT 01/RW 02 ',
+            'kontak' => '  0812  3456 7890  ',
+        ]));
+
+        $createResponse->assertStatus(201)
+            ->assertJsonPath('data.name', 'Siti Aminah')
+            ->assertJsonPath('data.alamat', 'Jl. Melati No. 10, RT 01/RW 02')
+            ->assertJsonPath('data.kontak', '0812 3456 7890');
+
+        $id = $createResponse->json('data.id');
+
+        $updateResponse = $this->putJson("/api/orang-tua/{$id}", $this->validPayload([
+            'nik' => '3201015505920088',
+            'name' => '  Siti   Rahmawati  ',
+            'alamat' => '  Jl.   Mawar   No. 5 ',
+            'kontak' => '  0813  9999 0000  ',
+        ]));
+
+        $updateResponse->assertStatus(200)
+            ->assertJsonPath('data.name', 'Siti Rahmawati')
+            ->assertJsonPath('data.alamat', 'Jl. Mawar No. 5')
+            ->assertJsonPath('data.kontak', '0813 9999 0000');
+    }
+
+    /**
+     * Skenario 16 (KF-08): Angka Unicode non-ASCII dan spasi di dalam NIK ditolak,
+     * serta update ke NIK baru berawalan beberapa angka nol tetap terjaga utuh.
+     */
+    public function test_16_kf08_non_ascii_digits_spaces_and_leading_zero_update_are_handled_strictly(): void
+    {
+        // Angka Arab-Indic 16 karakter (bukan ASCII 0-9) harus ditolak
+        $this->postJson('/api/orang-tua', $this->validPayload([
+            'nik' => '٣٢٠١٠١٥٥٠٥٩٢٠٠٠١',
+        ]))
+            ->assertStatus(422)
+            ->assertJsonValidationErrors(['nik']);
+
+        // Tepat 16 karakter tetapi mengandung spasi harus ditolak
+        $this->postJson('/api/orang-tua', $this->validPayload([
+            'nik' => '32010155 5920001',
+        ]))
+            ->assertStatus(422)
+            ->assertJsonValidationErrors(['nik'])
+            ->assertJsonPath('errors.nik.0', 'NIK harus terdiri dari 16 digit angka (0-9).');
+
+        // Simpan record valid lalu update ke NIK baru berawalan 000
+        $created = $this->postJson('/api/orang-tua', $this->validPayload([
+            'nik' => '3201015505920044',
+        ]))->assertStatus(201);
+
+        $id = $created->json('data.id');
+
+        $this->putJson("/api/orang-tua/{$id}", $this->validPayload([
+            'nik' => '0001234567890123',
+        ]))
+            ->assertStatus(200)
+            ->assertJsonPath('data.nik', '0001234567890123');
+
+        $this->assertDatabaseHas('orang_tua', [
+            'id' => $id,
+            'nik' => '0001234567890123',
+        ]);
+    }
 }
