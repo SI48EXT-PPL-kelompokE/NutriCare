@@ -90,6 +90,11 @@ class PengaduanController extends Controller
             ? collect()
             : OrangTua::select('id', 'name', 'nik', 'alamat')->orderBy('name')->get();
 
+        // Daftar orang tua tidak dimuat untuk aduan anonim agar identitas pengirim tidak ikut terkirim ke halaman.
+        if ($pengaduan->is_anonymous) {
+            $orangTuasList = collect();
+        }
+
         return view('edukasi.pengaduan.edit', compact('pengaduan', 'kategoriList', 'orangTuasList', 'isResident'));
     }
 
@@ -147,10 +152,12 @@ class PengaduanController extends Controller
 
         $user = $request->user();
         $isResident = $user->role?->name_role === Role::RESIDENT;
-        $isAnonymous = $request->boolean('is_anonymous');
-        $orangTuaId = $isAnonymous
-            ? null
-            : ($isResident ? $user->orangTua?->id : ($validated['orang_tua_id'] ?? null));
+        // Petugas tidak dapat membuka anonimitas aduan; hanya pengirimnya yang boleh mengubah opsi ini.
+        $isAnonymous = $request->boolean('is_anonymous') || (! $isResident && $existing?->is_anonymous);
+        // Pemilik aduan warga selalu disimpan, termasuk saat anonim, agar pengirim tetap dapat mengaksesnya.
+        $orangTuaId = $isResident
+            ? $user->orangTua?->id
+            : ($isAnonymous ? $existing?->orang_tua_id : ($validated['orang_tua_id'] ?? null));
 
         return [
             'kategori' => $validated['kategori'],
@@ -163,17 +170,21 @@ class PengaduanController extends Controller
     }
 
     /**
-     * Mencegah warga mengakses atau mengubah pengaduan non-anonim milik warga lain.
+     * Membatasi warga hanya pada pengaduan miliknya sendiri, anonim maupun tidak.
+     * Aduan tanpa pemilik ditolak untuk semua warga.
      */
     private function authorizeResidentAccess(Request $request, Pengaduan $pengaduan): void
     {
         $user = $request->user();
-        $isResident = $user->role?->name_role === Role::RESIDENT;
 
-        abort_if(
-            $isResident && !$pengaduan->is_anonymous && $pengaduan->orang_tua_id !== $user->orangTua?->id,
-            403
-        );
+        if ($user->role?->name_role !== Role::RESIDENT) {
+            return;
+        }
+
+        $isOwner = $pengaduan->orang_tua_id !== null
+            && $pengaduan->orang_tua_id === $user->orangTua?->id;
+
+        abort_unless($isOwner, 403);
     }
 
     public function tanggapi(Request $request, $id)
