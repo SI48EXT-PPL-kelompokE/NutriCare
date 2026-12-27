@@ -33,6 +33,15 @@ class JadwalPosyandu extends Model
         ];
     }
 
+    public function getStatusAttribute($value): ?string
+    {
+        if ($value === 'aktif' && $this->date?->lt(today())) {
+            return 'selesai';
+        }
+
+        return $value;
+    }
+
     /**
      * Alias untuk kolom hour sebagai jam_mulai.
      */
@@ -75,7 +84,7 @@ class JadwalPosyandu extends Model
      */
     public function scopeAktif(Builder $query): Builder
     {
-        return $query->where('status', 'aktif');
+        return $query->where('status', 'aktif')->whereDate('date', '>=', today()->toDateString());
     }
 
     /**
@@ -91,8 +100,11 @@ class JadwalPosyandu extends Model
         string $jamSelesai,
         ?int $excludeId = null
     ): Builder {
+        $jamMulai = Carbon::parse($jamMulai)->format('H:i:s');
+        $jamSelesai = Carbon::parse($jamSelesai)->format('H:i:s');
+
         $query->where('user_id', $userId)
-            ->where('date', $date)
+            ->whereDate('date', $date)
             ->where('status', 'aktif')
             ->where('hour', '<', $jamSelesai)
             ->where('jam_selesai', '>', $jamMulai);
@@ -120,12 +132,28 @@ class JadwalPosyandu extends Model
     }
 
     /**
-     * Hitung sisa kuota reservasi aktif.
+     * Hitung slot yang terpakai oleh reservasi aktif dan balita yang hadir langsung.
+     */
+    public function occupiedSlots(): int
+    {
+        $activeReservations = $this->reservasi()->where('status', '!=', 'dibatalkan');
+        $walkIns = $this->presensi()
+            ->where('presence_status', 'hadir')
+            ->whereNotIn('balita_id', $this->reservasi()
+                ->select('balita_id')
+                ->where('status', '!=', 'dibatalkan'))
+            ->distinct()
+            ->count('balita_id');
+
+        return $activeReservations->count() + $walkIns;
+    }
+
+    /**
+     * Hitung sisa kuota setelah reservasi dan kedatangan langsung.
      */
     public function getSisaKuotaAttribute(): int
     {
-        $terpakai = $this->reservasi()->where('status', '!=', 'dibatalkan')->count();
-        return max(0, $this->kuota_jadwal - $terpakai);
+        return max(0, $this->kuota_jadwal - $this->occupiedSlots());
     }
 
     /**

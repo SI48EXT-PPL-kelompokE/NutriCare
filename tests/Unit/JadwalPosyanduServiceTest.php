@@ -3,9 +3,11 @@
 namespace Tests\Unit;
 
 use App\Models\JadwalPosyandu;
+use App\Models\Reservasi;
 use App\Models\Role;
 use App\Models\User;
 use App\Services\JadwalPosyanduService;
+use App\Services\ReservasiService;
 use App\Contracts\Paket4\NakesLookup;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Validation\ValidationException;
@@ -210,12 +212,47 @@ class JadwalPosyanduServiceTest extends TestCase
         $this->assertEquals('Balai RW 05', $updated->location);
     }
 
+    public function test_update_jadwal_date_and_start_time_recalculates_active_reservation_deadline(): void
+    {
+        $jadwal = $this->service->createJadwal([
+            'user_id' => $this->nakesA->id,
+            'judul' => 'Jadwal Tenggat KF-41',
+            'date' => '2026-11-23',
+            'jam_mulai' => '08:00:00',
+            'jam_selesai' => '10:00:00',
+            'location' => 'Balai RW 01',
+            'kuota_jadwal' => 30,
+        ]);
+        $activeReservation = Reservasi::factory()->create([
+            'jadwal_id' => $jadwal->id,
+            'status' => 'dikonfirmasi',
+            'batas_reschedule' => '2026-11-22 08:00:00',
+        ]);
+        $completedReservation = Reservasi::factory()->selesai()->create([
+            'jadwal_id' => $jadwal->id,
+            'batas_reschedule' => '2026-11-22 08:00:00',
+        ]);
+
+        $updated = $this->service->updateJadwal($jadwal, [
+            'date' => '2026-12-02',
+            'jam_mulai' => '11:30:00',
+            'jam_selesai' => '13:30:00',
+        ]);
+
+        $expectedDeadline = app(ReservasiService::class)->calculateBatasReschedule($updated);
+        $this->assertEquals($expectedDeadline, $activeReservation->fresh()->batas_reschedule);
+        $this->assertEquals('2026-12-01 11:30:00', $activeReservation->fresh()->batas_reschedule->format('Y-m-d H:i:s'));
+        $this->assertEquals('2026-11-22 08:00:00', $completedReservation->fresh()->batas_reschedule->format('Y-m-d H:i:s'));
+    }
+
     public function test_cancelled_schedule_does_not_block_time_interval(): void
     {
+        $tanggal = now()->addWeek()->toDateString();
+
         $jadwal1 = $this->service->createJadwal([
             'user_id' => $this->nakesA->id,
             'judul' => 'Akan Dibatalkan',
-            'date' => '2026-11-24',
+            'date' => $tanggal,
             'jam_mulai' => '08:00:00',
             'jam_selesai' => '10:00:00',
             'location' => 'Balai RW 01',
@@ -228,7 +265,7 @@ class JadwalPosyanduServiceTest extends TestCase
         $jadwal2 = $this->service->createJadwal([
             'user_id' => $this->nakesA->id,
             'judul' => 'Jadwal Pengganti',
-            'date' => '2026-11-24',
+            'date' => $tanggal,
             'jam_mulai' => '08:00:00',
             'jam_selesai' => '10:00:00',
             'location' => 'Balai RW 01',

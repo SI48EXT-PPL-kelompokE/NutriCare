@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Contracts\Paket4\NakesLookup;
 use App\Models\JadwalPosyandu;
+use App\Models\Reservasi;
 use App\Models\User;
 use Carbon\Carbon;
 use Illuminate\Support\Collection;
@@ -13,7 +14,8 @@ use Illuminate\Validation\ValidationException;
 class JadwalPosyanduService
 {
     public function __construct(
-        protected NakesLookup $nakesLookup
+        protected NakesLookup $nakesLookup,
+        protected ReservasiService $reservasiService
     ) {}
 
     /**
@@ -128,15 +130,13 @@ class JadwalPosyanduService
             /** @var JadwalPosyandu $lockedJadwal */
             $lockedJadwal = JadwalPosyandu::where('id', $jadwal->id)->lockForUpdate()->firstOrFail();
 
-            // 3. Proteksi kuota: Penurunan kuota tidak boleh kurang dari jumlah reservasi aktif
+            // 3. Proteksi kuota: reservasi aktif dan kehadiran langsung memakai slot
             if (isset($data['kuota_jadwal'])) {
-                $activeReservations = $lockedJadwal->reservasi()
-                    ->whereIn('status', ['menunggu', 'disetujui'])
-                    ->count();
+                $occupiedSlots = $lockedJadwal->occupiedSlots();
 
-                if ((int) $data['kuota_jadwal'] < $activeReservations) {
+                if ((int) $data['kuota_jadwal'] < $occupiedSlots) {
                     throw ValidationException::withMessages([
-                        'kuota_jadwal' => "Kuota tidak dapat diturunkan menjadi {$data['kuota_jadwal']} karena sudah terdapat {$activeReservations} reservasi aktif.",
+                        'kuota_jadwal' => "Kuota tidak dapat diturunkan menjadi {$data['kuota_jadwal']} karena sudah terdapat {$occupiedSlots} balita terdaftar atau hadir.",
                     ]);
                 }
             }
@@ -172,6 +172,19 @@ class JadwalPosyanduService
             if (isset($data['status'])) $payload['status'] = $data['status'];
 
             $lockedJadwal->update($payload);
+
+            $scheduleTimeChanged = isset($data['date'])
+                || isset($data['jam_mulai'])
+                || isset($data['hour']);
+
+            if ($scheduleTimeChanged) {
+                $updatedSchedule = $lockedJadwal->fresh();
+                $newDeadline = $this->reservasiService->calculateBatasReschedule($updatedSchedule);
+
+                Reservasi::where('jadwal_id', $updatedSchedule->id)
+                    ->whereIn('status', ['menunggu', 'dikonfirmasi'])
+                    ->update(['batas_reschedule' => $newDeadline]);
+            }
 
             return $lockedJadwal->fresh();
         });

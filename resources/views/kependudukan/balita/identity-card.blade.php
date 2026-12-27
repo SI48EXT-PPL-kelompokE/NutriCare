@@ -106,6 +106,14 @@
             color: #9f1239;
             font-size: .875rem;
         }
+        .card-footer {
+            margin-top: 2.5mm;
+            padding-top: 1.5mm;
+            border-top: .25mm solid #e2e8f0;
+            color: #64748b;
+            font-size: 7pt;
+            text-align: right;
+        }
         @page {
             margin: 12mm;
         }
@@ -152,6 +160,10 @@
                         <dd><time datetime="{{ $balita->birth_date->toDateString() }}">{{ $balita->birth_date->locale('id')->translatedFormat('j F Y') }}</time></dd>
                     </div>
                     <div>
+                        <dt>Usia</dt>
+                        <dd>{{ \App\Http\Resources\BalitaResource::formatUsia($balita->birth_date) }}</dd>
+                    </div>
+                    <div>
                         <dt>Jenis Kelamin</dt>
                         <dd>{{ $balita->jenis_kelamin === 'L' ? 'Laki-laki' : 'Perempuan' }}</dd>
                     </div>
@@ -161,6 +173,10 @@
                     <figcaption>{{ $balita->qr_code }}</figcaption>
                 </figure>
             </div>
+
+            <footer class="card-footer">
+                Dicetak: {{ now()->timezone('Asia/Jakarta')->locale('id')->translatedFormat('j F Y, H:i') }} WIB
+            </footer>
         </article>
     </main>
     <script>

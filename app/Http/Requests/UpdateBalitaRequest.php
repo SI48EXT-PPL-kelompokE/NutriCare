@@ -16,6 +16,20 @@ class UpdateBalitaRequest extends FormRequest
     }
 
     /**
+     * Normalisasi spasi berlebih pada nama balita sebelum validasi.
+     */
+    protected function prepareForValidation(): void
+    {
+        $name = $this->input('name');
+
+        if (is_string($name)) {
+            $this->merge([
+                'name' => trim((string) preg_replace('/\s+/', ' ', $name)),
+            ]);
+        }
+    }
+
+    /**
      * Get the validation rules that apply to the request.
      *
      * @return array<string, \Illuminate\Contracts\Validation\ValidationRule|array<mixed>|string>

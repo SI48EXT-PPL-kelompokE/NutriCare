@@ -330,4 +330,22 @@ class PaketPmtCrudTest extends TestCase
             'total_energi_kcal' => round((float) $barang->energi_kcal, 2),
         ]);
     }
+
+    public function test_unauthorized_role_cannot_access_or_mutate_master_paket_pmt(): void
+    {
+        $this->actingAs($this->userWithPermissions('Warga / Orang Tua', [
+            'artikel' => ['can_view'],
+        ]));
+
+        $this->get(route('pmt.paket.index'))->assertStatus(403);
+        $this->get(route('pmt.paket.create'))->assertStatus(403);
+
+        // Kader Posyandu dengan izin view-only tidak boleh membuat paket baru
+        $this->actingAs($this->userWithPermissions('Kader Posyandu', [
+            'paket_pmt' => ['can_view'],
+        ]));
+
+        $this->get(route('pmt.paket.index'))->assertStatus(200);
+        $this->get(route('pmt.paket.create'))->assertStatus(403);
+    }
 }

@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Models\Balita;
 use App\Models\PengukuranKms;
 use App\Models\SuratRujukan;
+use App\Enums\StatusGizi;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
@@ -18,15 +19,12 @@ class SuratRujukanService
      * Menggunakan kategori yang sudah ada di field status_gizi KMS.
      */
     public const STATUS_PERLU_RUJUKAN = [
-        'Gizi Buruk',
-        'gizi_buruk',
-        'Stunting',
-        'stunting',
-        'Wasting',
-        'wasting',
-        'Severely Underweight',
-        'Severely Stunted',
-        'Severely Wasted',
+        StatusGizi::GIZI_BURUK->value,
+        StatusGizi::SANGAT_PENDEK->value,
+        StatusGizi::BERAT_BADAN_SANGAT_KURANG->value,
+        StatusGizi::GIZI_KURANG->value,
+        StatusGizi::STUNTING->value,
+        StatusGizi::BERAT_BADAN_KURANG->value,
     ];
 
     /**
@@ -128,8 +126,9 @@ class SuratRujukanService
     public function createSurat(array $data, int $userId): SuratRujukan
     {
         // Tegakkan prasyarat KMS di service layer: balita wajib memiliki hasil pengukuran KMS
-        $hasKms = PengukuranKms::where('balita_id', $data['balita_id'])->exists();
-        if (!$hasKms) {
+        $latestKms = PengukuranKms::where('balita_id', $data['balita_id'])
+            ->orderByDesc('date')->orderByDesc('id')->first();
+        if (!$latestKms) {
             throw new \InvalidArgumentException('Surat rujukan tidak dapat diterbitkan karena balita yang dipilih belum memiliki data hasil pengukuran KMS.');
         }
 
@@ -139,7 +138,7 @@ class SuratRujukanService
         while ($attempts < $maxAttempts) {
             $attempts++;
             try {
-                return DB::transaction(function () use ($data, $userId) {
+                return DB::transaction(function () use ($data, $userId, $latestKms) {
                     $nomorSurat = $this->generateNomorSurat();
                     $qrCode = Str::uuid()->toString();
 
@@ -151,6 +150,13 @@ class SuratRujukanService
                         'alasan' => $data['alasan'],
                         'status_follow_up' => $data['status_follow_up'] ?? 'belum',
                         'qr_verification_code' => $qrCode,
+                        'kms_snapshot' => [
+                            'date' => $latestKms->date?->toDateString(),
+                            'berat_badan' => $latestKms->berat_badan,
+                            'tinggi_badan' => $latestKms->tinggi_badan,
+                            'lingkar_lengan_atas' => $latestKms->lingkar_lengan_atas,
+                            'status_gizi' => $latestKms->status_gizi?->value,
+                        ],
                     ]);
                 });
             } catch (QueryException $e) {
@@ -204,11 +210,12 @@ class SuratRujukanService
         $verifyUrl = route('rujukan.verify', ['code' => $surat->qr_verification_code]);
         $qrSvg = QrCode::size(150)->generate($verifyUrl);
 
-        // Ambil pengukuran KMS terakhir balita
-        $latestKms = PengukuranKms::where('balita_id', $surat->balita_id)
-            ->orderByDesc('date')
-            ->orderByDesc('id')
-            ->first();
+        // Surat lama tanpa snapshot memakai data KMS terakhir sebagai fallback.
+        $snapshot = $surat->kms_snapshot;
+        $latestKms = $snapshot !== null
+            ? (object) array_merge($snapshot, ['date' => $snapshot['date'] ? \Carbon\Carbon::parse($snapshot['date']) : null])
+            : PengukuranKms::where('balita_id', $surat->balita_id)
+                ->orderByDesc('date')->orderByDesc('id')->first();
 
         $pdf = Pdf::loadView('operasional.rujukan.pdf', compact('surat', 'qrSvg', 'verifyUrl', 'latestKms'));
         $pdf->setPaper('A4');

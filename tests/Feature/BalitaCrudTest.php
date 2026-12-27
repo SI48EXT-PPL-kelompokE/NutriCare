@@ -804,7 +804,7 @@ class BalitaCrudTest extends TestCase
             ->assertSee('26 Bulan')
             ->assertSee('QR Identitas Ahmad Rayhan')
             ->assertSee('Lihat KMS')
-            ->assertSee('Integrasi KMS belum tersedia')
+            ->assertSee('Lihat KMS Digital')
             ->assertSee('Lihat Detail')
             ->assertSee('Edit Data Balita')
             ->assertSee('Hapus Data Balita')
@@ -821,5 +821,54 @@ class BalitaCrudTest extends TestCase
         $this->assertTrue(Schema::hasColumn('balita', 'birth_date'));
         $this->assertFalse(Schema::hasColumn('balita', 'usia'));
         $this->assertFalse(Schema::hasColumn('balita', 'usia_bulan'));
+    }
+
+    /**
+     * Skenario 28 (KF-10): Normalisasi spasi nama balita, pencarian NIK/QR, dan batas paginasi API.
+     */
+    public function test_28_kf10_name_whitespace_normalization_and_api_search_pagination_bounds(): void
+    {
+        $orangTua = $this->createOrangTua([
+            'nik' => '3273019909200077',
+            'name' => 'Sri Rahayu',
+        ]);
+
+        // CREATE dengan spasi berlebih pada nama balita
+        $created = $this->postJson('/api/balita', $this->validBalitaPayload($orangTua->id, [
+            'name' => '  Danendra   Malik  ',
+        ]))
+            ->assertStatus(201)
+            ->assertJsonPath('data.name', 'Danendra Malik');
+
+        $balitaId = $created->json('data.id');
+        $qrCode = $created->json('data.qr_code');
+
+        // UPDATE (PATCH) dengan spasi berlebih pada nama balita
+        $this->patchJson("/api/balita/{$balitaId}", [
+            'name' => '  Danendra   Malik   Pratama ',
+        ])
+            ->assertStatus(200)
+            ->assertJsonPath('data.name', 'Danendra Malik Pratama');
+
+        // Pencarian berdasarkan NIK orang tua
+        $this->getJson('/api/balita?search=3273019909200077')
+            ->assertOk()
+            ->assertJsonCount(1, 'data')
+            ->assertJsonPath('data.0.id', $balitaId);
+
+        // Pencarian berdasarkan qr_code balita
+        $this->getJson('/api/balita?search=' . $qrCode)
+            ->assertOk()
+            ->assertJsonCount(1, 'data')
+            ->assertJsonPath('data.0.qr_code', $qrCode);
+
+        // Batas ekstrem per_page kembali aman ke default 10
+        $this->getJson('/api/balita?per_page=999')
+            ->assertOk()
+            ->assertJsonPath('meta.per_page', 10);
+
+        $this->getJson('/api/balita?per_page=0')
+            ->assertOk()
+            ->assertJsonPath('meta.per_page', 10);
     }
 }
