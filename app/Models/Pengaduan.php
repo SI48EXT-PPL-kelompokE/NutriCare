@@ -68,8 +68,12 @@ class Pengaduan extends Model
             $q->where('nomor_tiket', 'like', "%{$keyword}%")
               ->orWhere('judul', 'like', "%{$keyword}%")
               ->orWhere('isi', 'like', "%{$keyword}%")
-              ->orWhereHas('orangTua', function ($sub) use ($keyword) {
-                  $sub->where('name', 'like', "%{$keyword}%");
+              // Nama pengirim hanya dicari pada aduan non-anonim agar identitas tidak dapat ditebak (KF-52).
+              ->orWhere(function ($named) use ($keyword) {
+                  $named->where('is_anonymous', false)
+                      ->whereHas('orangTua', function ($sub) use ($keyword) {
+                          $sub->where('name', 'like', "%{$keyword}%");
+                      });
               });
         });
     }
@@ -91,19 +95,13 @@ class Pengaduan extends Model
     }
 
     /**
-     * Membatasi visibilitas daftar pengaduan bagi role warga (milik sendiri atau laporan anonim).
+     * Membatasi visibilitas daftar pengaduan bagi role warga (hanya aduan milik sendiri, termasuk yang anonim).
      */
     public function scopeVisibleTo($query, User $user)
     {
         if ($user->role?->name_role === Role::RESIDENT) {
-            $orangTuaId = $user->orangTua?->id;
-
-            return $query->where(function ($sub) use ($orangTuaId) {
-                $sub->where('is_anonymous', true);
-                if ($orangTuaId) {
-                    $sub->orWhere('orang_tua_id', $orangTuaId);
-                }
-            });
+            return $query->whereNotNull('orang_tua_id')
+                ->where('orang_tua_id', $user->orangTua?->id);
         }
 
         return $query;

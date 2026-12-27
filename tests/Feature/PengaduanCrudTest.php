@@ -80,8 +80,7 @@ class PengaduanCrudTest extends TestCase
 
         $this->actingAs($resident)
             ->get(route('edukasi.pengaduan.show', $pengaduan->id))
-            ->assertOk()
-            ->assertDontSee('Simpan Tanggapan');
+            ->assertForbidden();
 
         $this->actingAs($resident)->get(route('edukasi.pengaduan.export'))->assertForbidden();
         $this->actingAs($resident)->patch(route('edukasi.pengaduan.tanggapi', $pengaduan->id), [
@@ -220,7 +219,8 @@ class PengaduanCrudTest extends TestCase
             ->assertSee('Timeline Status Penanganan')
             ->assertSee('Baru (Diajukan)')
             ->assertSee('Diproses Petugas')
-            ->assertSee('Edit Pengaduan');
+            ->assertSee('Edit Pengaduan')
+            ->assertDontSee('Simpan Tanggapan');
 
         $this->actingAs($resident)
             ->get(route('edukasi.pengaduan.edit', $pengaduanBaru->id))
@@ -293,5 +293,152 @@ class PengaduanCrudTest extends TestCase
 
         $this->assertDatabaseMissing('pengaduan', ['id' => $pengaduan->id]);
         Storage::disk('public')->assertMissing($photoPath);
+    }
+
+    /**
+     * Membuat akun warga beserta profil orang tuanya.
+     *
+     * @return array{User, OrangTua}
+     */
+    private function wargaDenganProfil(): array
+    {
+        $warga = $this->residentUser();
+
+        return [$warga, OrangTua::factory()->create(['user_id' => $warga->id])];
+    }
+
+    private function aduan(array $atribut = []): Pengaduan
+    {
+        return Pengaduan::create($atribut + [
+            'kategori' => 'Layanan Posyandu',
+            'judul' => 'Aduan Rahasia ' . uniqid(),
+            'isi' => 'Isi asli aduan.',
+            'is_anonymous' => true,
+            'status' => 'baru',
+        ]);
+    }
+
+    private function assertAksesWargaDitolak(User $warga, Pengaduan $pengaduan): void
+    {
+        $this->actingAs($warga)->get(route('edukasi.pengaduan.show', $pengaduan->id))->assertForbidden();
+        $this->actingAs($warga)->get(route('edukasi.pengaduan.edit', $pengaduan->id))->assertForbidden();
+        $this->actingAs($warga)->put(route('edukasi.pengaduan.update', $pengaduan->id), [
+            'kategori' => 'Data KMS',
+            'judul' => 'Judul diubah',
+            'isi' => 'Isi diubah.',
+            'is_anonymous' => 1,
+        ])->assertForbidden();
+
+        $this->assertDatabaseHas('pengaduan', [
+            'id' => $pengaduan->id,
+            'kategori' => $pengaduan->kategori,
+            'judul' => $pengaduan->judul,
+            'isi' => 'Isi asli aduan.',
+        ]);
+    }
+
+    /**
+     * SCRUM-216 [KF-52]: Memastikan warga lain ditolak membuka dan mengubah aduan anonim.
+     */
+    public function test_other_resident_cannot_open_or_change_anonymous_complaint(): void
+    {
+        [, $pemilik] = $this->wargaDenganProfil();
+        [$wargaLain] = $this->wargaDenganProfil();
+
+        $this->assertAksesWargaDitolak($wargaLain, $this->aduan(['orang_tua_id' => $pemilik->id]));
+    }
+
+    /**
+     * SCRUM-216 [KF-50][KF-52]: Memastikan pengirim dapat melihat dan mengubah aduan anonimnya selama berstatus baru.
+     */
+    public function test_sender_can_view_and_edit_own_anonymous_complaint_while_new(): void
+    {
+        [$warga, $orangTua] = $this->wargaDenganProfil();
+        $payload = [
+            'kategori' => 'Distribusi PMT',
+            'judul' => 'Aduan Anonim Milik Sendiri',
+            'isi' => 'Isi awal.',
+            'is_anonymous' => 1,
+        ];
+
+        $this->actingAs($warga)->post(route('edukasi.pengaduan.store'), $payload)
+            ->assertRedirect(route('edukasi.pengaduan.index'));
+        $pengaduan = Pengaduan::where('judul', $payload['judul'])->firstOrFail();
+        $this->assertSame($orangTua->id, $pengaduan->orang_tua_id);
+
+        $this->get(route('edukasi.pengaduan.show', $pengaduan->id))->assertOk()->assertSee('Edit Pengaduan');
+        $this->get(route('edukasi.pengaduan.edit', $pengaduan->id))->assertOk();
+        $this->put(route('edukasi.pengaduan.update', $pengaduan->id), ['isi' => 'Isi sudah diubah.'] + $payload)
+            ->assertRedirect(route('edukasi.pengaduan.index'));
+
+        $pengaduan->refresh();
+        $this->assertSame('Isi sudah diubah.', $pengaduan->isi);
+        $this->assertTrue($pengaduan->is_anonymous);
+        $this->assertSame($orangTua->id, $pengaduan->orang_tua_id);
+
+        $pengaduan->update(['status' => 'diproses']);
+        $this->get(route('edukasi.pengaduan.show', $pengaduan->id))->assertOk();
+        $this->get(route('edukasi.pengaduan.edit', $pengaduan->id))->assertForbidden();
+        $this->put(route('edukasi.pengaduan.update', $pengaduan->id), $payload)->assertForbidden();
+        $this->assertSame('Isi sudah diubah.', $pengaduan->fresh()->isi);
+    }
+
+    /**
+     * SCRUM-216 [KF-52]: Memastikan aduan tanpa pemilik ditolak untuk warga dengan maupun tanpa profil orang tua.
+     */
+    public function test_residents_cannot_access_ownerless_complaint(): void
+    {
+        [$denganProfil] = $this->wargaDenganProfil();
+
+        foreach ([$denganProfil, $this->residentUser()] as $warga) {
+            foreach ([true, false] as $anonim) {
+                $pengaduan = $this->aduan(['is_anonymous' => $anonim]);
+
+                $this->assertAksesWargaDitolak($warga, $pengaduan);
+                $this->actingAs($warga)->get(route('edukasi.pengaduan.index'))
+                    ->assertOk()
+                    ->assertDontSee($pengaduan->nomor_tiket);
+            }
+        }
+    }
+
+    /**
+     * SCRUM-216 [KF-52]: Memastikan daftar warga memuat semua aduan miliknya, termasuk anonim, tanpa aduan warga lain.
+     */
+    public function test_resident_list_contains_only_own_complaints_including_anonymous(): void
+    {
+        [$warga, $orangTua] = $this->wargaDenganProfil();
+        [, $orangTuaLain] = $this->wargaDenganProfil();
+        $milikSendiri = $this->aduan(['is_anonymous' => false, 'orang_tua_id' => $orangTua->id]);
+        $anonimSendiri = $this->aduan(['orang_tua_id' => $orangTua->id]);
+        $anonim = $this->aduan(['orang_tua_id' => $orangTuaLain->id]);
+
+        $this->actingAs($warga)->get(route('edukasi.pengaduan.index'))
+            ->assertOk()
+            ->assertSee($milikSendiri->nomor_tiket)
+            ->assertSee($anonimSendiri->nomor_tiket)
+            ->assertDontSee($anonim->nomor_tiket);
+        $this->actingAs($this->adminUser())->get(route('edukasi.pengaduan.index'))
+            ->assertOk()
+            ->assertSee($anonim->nomor_tiket);
+    }
+
+    /**
+     * SCRUM-216 [KF-52]: Memastikan petugas tetap dapat membuka dan menanggapi aduan anonim.
+     */
+    public function test_staff_can_open_and_respond_to_anonymous_complaint(): void
+    {
+        $admin = $this->adminUser();
+        [, $pemilik] = $this->wargaDenganProfil();
+        $pengaduan = $this->aduan(['orang_tua_id' => $pemilik->id]);
+
+        $this->actingAs($admin)->get(route('edukasi.pengaduan.show', $pengaduan->id))->assertOk();
+        $this->actingAs($admin)->patch(route('edukasi.pengaduan.tanggapi', $pengaduan->id), [
+            'status' => 'diproses',
+            'catatan' => 'Sedang ditindaklanjuti.',
+        ])->assertRedirect(route('edukasi.pengaduan.index'));
+
+        $this->assertSame('diproses', $pengaduan->fresh()->status);
+        $this->assertSame($pemilik->id, $pengaduan->fresh()->orang_tua_id);
     }
 }

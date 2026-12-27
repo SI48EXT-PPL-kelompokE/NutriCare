@@ -1,5 +1,7 @@
 @php
     $isAnonymousOld = (bool) old('is_anonymous', $pengaduan?->is_anonymous ?? false);
+    // Petugas tidak dapat melihat atau mengubah identitas pada aduan anonim (KF-52).
+    $identitasTerkunci = ! ($isResident ?? false) && ($pengaduan?->is_anonymous ?? false);
 @endphp
 
 <div class="space-y-6" x-data="{ isAnon: {{ $isAnonymousOld ? 'true' : 'false' }} }">
@@ -22,13 +24,14 @@
                 Opsi Anonimitas Pelapor
             </label>
             <label class="flex items-center gap-3 p-2.5 border border-slate-200 rounded-xl cursor-pointer hover:bg-slate-50 transition-colors">
-                <input type="checkbox" name="is_anonymous" value="1" x-model="isAnon" @checked($isAnonymousOld) class="w-4 h-4 text-[#005953] rounded border-slate-300 focus:ring-[#005953]">
+                <input type="checkbox" name="is_anonymous" value="1" x-model="isAnon" @checked($isAnonymousOld) @disabled($identitasTerkunci) class="w-4 h-4 text-[#005953] rounded border-slate-300 focus:ring-[#005953]">
                 <span class="text-xs text-slate-700 font-medium">Sembunyikan identitas pelapor (Anonim)</span>
             </label>
         </div>
     </div>
 
     <!-- Baris 2: Identitas Pelapor (sembunyikan jika anonim) -->
+    @unless ($identitasTerkunci)
     <div x-show="!isAnon" x-transition>
         @if ($isResident ?? false)
             <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-2">
@@ -51,6 +54,7 @@
             </select>
         @endif
     </div>
+    @endunless
 
     <!-- Baris 3: Judul Pengaduan -->
     <div>

@@ -58,7 +58,7 @@ class ReservasiController extends Controller
         }
 
         if (isset($filters['search'])) {
-            $search = trim((string) $filters['search']);
+            $search = LikeEscaper::escape(trim((string) $filters['search']));
             $query->whereHas('balita', function ($bq) use ($search) {
                 $bq->where('name', 'like', "%{$search}%")
                     ->orWhere('qr_code', 'like', "%{$search}%");
