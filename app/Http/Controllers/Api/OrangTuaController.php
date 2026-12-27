@@ -9,6 +9,7 @@ use App\Http\Resources\OrangTuaResource;
 use App\Models\OrangTua;
 use App\Models\Role;
 use App\Models\User;
+use App\Support\LikeEscaper;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -26,7 +27,7 @@ class OrangTuaController extends Controller
 
         // Pencarian berdasarkan NIK atau Nama
         if ($request->filled('search')) {
-            $search = trim($request->query('search'));
+            $search = LikeEscaper::escape(trim($request->query('search')));
             $query->where(function ($q) use ($search) {
                 $q->where('name', 'like', "%{$search}%")
                   ->orWhere('nik', 'like', "%{$search}%");

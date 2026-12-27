@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Support\LikeEscaper;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 
@@ -56,6 +57,8 @@ class SesiKonseling extends Model
     public function scopeSearch($query, ?string $keyword)
     {
         if (!empty($keyword)) {
+            $keyword = LikeEscaper::escape($keyword);
+
             return $query->where(function ($q) use ($keyword) {
                 $q->where('topik', 'like', "%{$keyword}%")
                   ->orWhereHas('orangTua', function ($sub) use ($keyword) {

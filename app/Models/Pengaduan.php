@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Support\LikeEscaper;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 
@@ -60,6 +61,8 @@ class Pengaduan extends Model
         if (empty($keyword)) {
             return $query;
         }
+
+        $keyword = LikeEscaper::escape($keyword);
 
         return $query->where(function ($q) use ($keyword) {
             $q->where('nomor_tiket', 'like', "%{$keyword}%")

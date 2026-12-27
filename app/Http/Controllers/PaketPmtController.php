@@ -8,6 +8,7 @@ use App\Models\BarangPmt;
 use App\Models\KomposisiPaketPmt;
 use App\Models\PaketPmt;
 use App\Services\PmtNutritionService;
+use App\Support\LikeEscaper;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -31,6 +32,7 @@ class PaketPmtController extends Controller
 
         // Filter Pencarian
         if ($search = $request->input('search')) {
+            $search = LikeEscaper::escape($search);
             $query->where(function ($q) use ($search) {
                 $q->where('nama_paket_pmt', 'like', "%{$search}%")
                   ->orWhere('deskripsi', 'like', "%{$search}%");

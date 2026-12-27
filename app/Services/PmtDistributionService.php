@@ -7,6 +7,7 @@ use App\Models\DetailDistribusiStok;
 use App\Models\DistribusiPmt;
 use App\Models\PaketPmt;
 use App\Models\StokGudang;
+use App\Support\LikeEscaper;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
@@ -29,7 +30,7 @@ class PmtDistributionService
 
         return Balita::with('orangTua')
             ->where('qr_code', $code)
-            ->orWhere('qr_code', 'like', "%{$code}%")
+            ->orWhere('qr_code', 'like', LikeEscaper::contains($code))
             ->first();
     }
 

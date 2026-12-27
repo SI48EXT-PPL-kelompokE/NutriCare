@@ -10,6 +10,7 @@ use App\Models\Balita;
 use App\Models\PemberianVitamin;
 use App\Services\AturanPemberianVitaminService;
 use App\Services\PemberianVitaminService;
+use App\Support\LikeEscaper;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
@@ -30,6 +31,7 @@ class PemberianVitaminController extends Controller
             ->orderByDesc('id');
 
         if ($search = trim((string) $request->input('search'))) {
+            $search = LikeEscaper::escape($search);
             $query->where(function ($subQuery) use ($search): void {
                 $subQuery->whereHas('balita', function ($balitaQuery) use ($search): void {
                     $balitaQuery->where('name', 'like', "%{$search}%")

@@ -6,6 +6,7 @@ use App\Http\Requests\CheckInQrRequest;
 use App\Models\JadwalPosyandu;
 use App\Models\Presensi;
 use App\Services\PresensiService;
+use App\Support\LikeEscaper;
 use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -45,7 +46,7 @@ class PresensiController extends Controller
         }
 
         if ($request->filled('search')) {
-            $search = trim((string) $request->search);
+            $search = LikeEscaper::escape(trim((string) $request->search));
             $query->whereHas('balita', function ($bq) use ($search) {
                 $bq->where('name', 'like', "%{$search}%")
                     ->orWhere('qr_code', 'like', "%{$search}%")

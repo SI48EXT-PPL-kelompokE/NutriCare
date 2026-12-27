@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Support\LikeEscaper;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Str;
@@ -109,6 +110,8 @@ class Artikel extends Model
     public function scopeSearch($query, ?string $keyword)
     {
         if (!empty($keyword)) {
+            $keyword = LikeEscaper::escape($keyword);
+
             return $query->where(function ($q) use ($keyword) {
                 $q->where('judul', 'like', "%{$keyword}%")
                   ->orWhere('konten', 'like', "%{$keyword}%");

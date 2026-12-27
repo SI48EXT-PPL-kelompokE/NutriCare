@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Balita;
 use App\Models\OrangTua;
+use App\Support\LikeEscaper;
 use Illuminate\Http\Request;
 
 class OrangTuaViewController extends Controller
@@ -17,7 +18,7 @@ class OrangTuaViewController extends Controller
 
         // Pencarian Nama atau NIK
         if ($request->filled('search')) {
-            $search = trim($request->get('search'));
+            $search = LikeEscaper::escape(trim($request->get('search')));
             $query->where(function ($q) use ($search) {
                 $q->where('name', 'like', "%{$search}%")
                   ->orWhere('nik', 'like', "%{$search}%");

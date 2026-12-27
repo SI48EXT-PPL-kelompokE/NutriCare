@@ -7,6 +7,7 @@ use App\Http\Requests\StoreBalitaRequest;
 use App\Http\Requests\UpdateBalitaRequest;
 use App\Http\Resources\BalitaResource;
 use App\Models\Balita;
+use App\Support\LikeEscaper;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -24,7 +25,7 @@ class BalitaController extends Controller
 
         // Pencarian berdasarkan nama balita, kode QR, atau nama/NIK orang tua
         if ($request->filled('search')) {
-            $search = trim($request->query('search'));
+            $search = LikeEscaper::escape(trim($request->query('search')));
             $query->where(function ($q) use ($search) {
                 $q->where('name', 'like', "%{$search}%")
                   ->orWhere('qr_code', 'like', "%{$search}%")

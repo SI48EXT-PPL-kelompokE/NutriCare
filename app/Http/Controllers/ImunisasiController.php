@@ -7,6 +7,7 @@ use App\Models\Balita;
 use App\Http\Requests\ImunisasiRequest;
 use App\Http\Resources\BalitaResource;
 use App\Services\ImunisasiScheduleService;
+use App\Support\LikeEscaper;
 use Illuminate\Http\Request;
 
 class ImunisasiController extends Controller
@@ -22,6 +23,7 @@ class ImunisasiController extends Controller
 
         // Filter: pencarian
         if ($search = $request->input('search')) {
+            $search = LikeEscaper::escape($search);
             $query->where(function ($q) use ($search) {
                 $q->whereHas('balita', function ($subQ) use ($search) {
                     $subQ->where('name', 'like', "%{$search}%");

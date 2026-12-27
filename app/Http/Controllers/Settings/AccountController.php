@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Settings;
 use App\Http\Controllers\Controller;
 use App\Models\Role;
 use App\Models\User;
+use App\Support\LikeEscaper;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\RedirectResponse;
@@ -28,9 +29,9 @@ class AccountController extends Controller
             ->whereIn('role_id', $roles->modelKeys())
             ->whereDoesntHave('orangTua')
             ->when($filters['search'] ?? null, fn ($query, $search) => $query->where(fn ($match) => $match
-                ->where('name', 'like', "%{$search}%")
-                ->orWhere('username', 'like', "%{$search}%")
-                ->orWhere('nip', 'like', "%{$search}%")))
+                ->where('name', 'like', LikeEscaper::contains($search))
+                ->orWhere('username', 'like', LikeEscaper::contains($search))
+                ->orWhere('nip', 'like', LikeEscaper::contains($search))))
             ->when(isset($filters['role_id']), fn ($query) => $query->where('role_id', $filters['role_id']))
             ->when(isset($filters['status']), fn ($query) => $query->where('active_status', (bool) $filters['status']))
             ->orderBy('name')->orderBy('id')->paginate(7)->withQueryString();
